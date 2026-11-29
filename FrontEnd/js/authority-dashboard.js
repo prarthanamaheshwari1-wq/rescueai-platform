@@ -32,6 +32,46 @@ const API_BASE = `${window.location.protocol}//${window.location.hostname}:5000/
 // AUTHENTICATED FETCH
 // ==========================================
 
+
+
+async function triggerSystemAlertNotification(alertItem) {
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+        return;
+    }
+
+    const alertId = String(alertItem.Alert_id || "");
+    if (!alertId) return;
+
+    const seenKey = "rescueai_notified_alerts";
+    const seenIds = JSON.parse(localStorage.getItem(seenKey) || "[]");
+
+    if (seenIds.includes(alertId)) {
+        return; // Already notified once
+    }
+
+    const title = `🚨 ${alertItem.Title || "RescueAI Alert"} (${alertItem.Severity || "High"})`;
+    const options = {
+        body: `${alertItem.Description || "New disaster alert issued."}\nLocation: ${alertItem.Location_Name || "N/A"}`,
+        tag: `alert-${alertId}`,
+        renotify: true,
+        requireInteraction: true
+    };
+
+    try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+            await reg.showNotification(title, options);
+        } else {
+            new Notification(title, options);
+        }
+
+        seenIds.push(alertId);
+        localStorage.setItem(seenKey, JSON.stringify(seenIds.slice(-100)));
+    } catch (err) {
+        console.warn("System notification failed:", err);
+    }
+}
+
 async function authenticatedFetch(
     url,
     options = {}
@@ -126,7 +166,14 @@ async function loadReports() {
             );
         }
 
-        const reports = await response.json();
+        const rawReportsData = await response.json();
+        const reports = Array.isArray(rawReportsData)
+            ? rawReportsData
+            : Array.isArray(rawReportsData?.reports)
+                ? rawReportsData.reports
+                : Array.isArray(rawReportsData?.data)
+                    ? rawReportsData.data
+                    : [];
         showDashboardMessage("reportsLoadMessage", "");
 
         // ==========================================
@@ -409,12 +456,14 @@ async function loadReports() {
 // LOAD ALERTS
 // ==========================================
 
-async function loadAlerts() {
+// ==========================================
+// LOAD ALERTS (SYSTEM POP-UPS ONLY)
+// ==========================================
 
-    console.log("Loading Alerts...");
+async function loadAlerts() {
+    console.log("Checking Alerts for System Notifications...");
 
     try {
-
         const response = await authenticatedFetch(
             `${API_BASE}/alerts`,
             {
@@ -422,124 +471,53 @@ async function loadAlerts() {
             }
         );
 
-
-        console.log(
-            "Alerts API Status:",
-            response.status
-        );
-
+        console.log("Alerts API Status:", response.status);
 
         if (!response.ok) {
-
-            throw new Error(
-                `Alerts API Error: ${response.status}`
-            );
+            throw new Error(`Alerts API Error: ${response.status}`);
         }
 
+        const rawAlertsData = await response.json();
 
-        const alerts =
-            await response.json();
+        const alerts = Array.isArray(rawAlertsData)
+            ? rawAlertsData
+            : Array.isArray(rawAlertsData?.alerts)
+                ? rawAlertsData.alerts
+                : Array.isArray(rawAlertsData?.data)
+                    ? rawAlertsData.data
+                    : Array.isArray(rawAlertsData?.rows)
+                        ? rawAlertsData.rows
+                        : [];
 
-        showDashboardMessage("alertsLoadMessage", "");
+        console.log("Alerts Received:", alerts.length);
 
-
-        console.log(
-            "Alerts Received:",
-            alerts
-        );
-
-
-        const container =
-            document.getElementById(
-                "alertsContainer"
-            );
-
-
-        if (!container) {
-
-            console.error(
-                "alertsContainer NOT FOUND"
-            );
-
+        if (!alerts || alerts.length === 0) {
             return;
         }
 
-
-        if (
-            !alerts ||
-            alerts.length === 0
-        ) {
-
-            container.innerHTML = `
-                <div class="card">
-                    No Active Alerts
-                </div>
-            `;
-
-            return;
-        }
-
-
-        container.innerHTML = "";
-
-
-        alerts.forEach(alert => {
-
+        alerts.forEach((alert, index) => {
             const alertId = Number(alert.Alert_id);
 
             if (!Number.isSafeInteger(alertId) || alertId <= 0) {
-                console.warn("Skipping alert with invalid ID:", alert.Alert_id);
                 return;
             }
 
-            container.innerHTML += `
-                <div class="card">
-
-                    <h3>
-                        ⚠ ${escapeHTML(alert.Title || "Alert")}
-                    </h3>
-
-                    <p>
-                        ${escapeHTML(alert.Description || "No description available.")}
-                    </p>
-
-                    <p>
-                        <strong>Location:</strong>
-                        ${escapeHTML(alert.Location_Name || "N/A")}
-                    </p>
-
-                    <p>
-                        <strong>Severity:</strong>
-                        ${escapeHTML(alert.Severity || "N/A")}
-                    </p>
-
-                    <button
-                        onclick="resolveAlert(${alertId})"
-                    >
-                        Resolve Alert
-                    </button>
-
-                </div>
-            `;
+            if (index < 3) {
+                triggerSystemAlertNotification(alert);
+            } else {
+                const seenKey = "rescueai_notified_alerts";
+                const seenIds = JSON.parse(localStorage.getItem(seenKey) || "[]");
+                if (!seenIds.includes(String(alertId))) {
+                    seenIds.push(String(alertId));
+                    localStorage.setItem(seenKey, JSON.stringify(seenIds.slice(-300)));
+                }
+            }
         });
 
-
     } catch (error) {
-
-        console.error(
-            "Load Alerts Error:",
-            error
-        );
-
-        showDashboardMessage(
-            "alertsLoadMessage",
-            "Active alerts could not be loaded. Please try again later."
-        );
-
+        console.error("Load Alerts Error:", error);
     }
-
 }
-
 
 // ==========================================
 // UPDATE REPORT STATUS
@@ -1206,6 +1184,34 @@ async function resolveAlert(alertId) {
 // PAGE LOAD
 // ==========================================
 
+async function initDashboardPush() {
+    if (!("Notification" in window)) return;
+
+    const runSubscribe = async () => {
+        const token = window.RescueAIAccessToken;
+        if (token && typeof window.registerAndSubscribePush === "function") {
+            try {
+                await window.registerAndSubscribePush(token);
+                console.log("Push & Service Worker registered!");
+            } catch (err) {
+                console.warn("Push registration skipped:", err.message);
+            }
+        }
+    };
+
+    if (Notification.permission === "granted") {
+        await runSubscribe();
+    } else if (Notification.permission === "default") {
+        // Browser requires user gesture in many cases; trigger on first click
+        const unlockOnGesture = async () => {
+            document.removeEventListener("click", unlockOnGesture);
+            await runSubscribe();
+            await loadAlerts();
+        };
+        document.addEventListener("click", unlockOnGesture, { once: true });
+    }
+}
+
 document.addEventListener(
     "DOMContentLoaded",
     async () => {
@@ -1216,7 +1222,12 @@ document.addEventListener(
                 await window.RescueAIAuthReady;
             }
 
+            await initDashboardPush();
             await loadReports();
+
+            setInterval(() => {
+                loadAlerts();
+            }, 30000);
 
         } catch (error) {
 

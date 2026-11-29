@@ -3,6 +3,7 @@ console.log("Map Dashboard Loaded");
 let reportMarkers = [];
 let highRiskCircles = [];
 let resourceMarkers = [];
+let disasterMarkers = [];
 
 // Automatically matches whatever hostname the user uses (localhost or 127.0.0.1)
 const API_BASE = `${window.location.protocol}//${window.location.hostname}:5000/api`;
@@ -283,6 +284,125 @@ async function loadResourcesOnMap() {
 
         console.error(
             "Resources Error:",
+            error
+        );
+
+    }
+
+}
+
+// ==============================
+// LOAD DISASTER ALERTS ON MAP
+// ==============================
+
+async function loadDisastersOnMap() {
+
+    try {
+
+        disasterMarkers.forEach(marker => {
+            map.removeLayer(marker);
+        });
+
+        disasterMarkers = [];
+
+        const response = await authenticatedFetch(
+            `${API_BASE}/disasters`,
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(`Disasters Error: ${response.status}`);
+        }
+
+        const payload = await response.json();
+        const disasters = Array.isArray(payload)
+            ? payload
+            : Array.isArray(payload.disasters)
+                ? payload.disasters
+                : [];
+
+        disasters.forEach(disaster => {
+
+            const lat = Number(
+                disaster.Latitude ??
+                disaster.latitude
+            );
+            const lng = Number(
+                disaster.Longitude ??
+                disaster.longitude
+            );
+
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                return;
+            }
+
+            const title =
+                disaster.Disaster_Name ||
+                disaster.Disaster_Title ||
+                disaster.disaster_name ||
+                "Disaster Alert";
+
+            const type =
+                disaster.Disaster_Type ||
+                disaster.disaster_type ||
+                "General";
+
+            const severity =
+                disaster.Severity ||
+                disaster.severity ||
+                "N/A";
+
+            const status =
+                disaster.Status ||
+                disaster.status ||
+                "Unknown";
+
+            const sourceClass = String(
+                disaster.Source_Classification ||
+                disaster.source_classification ||
+                ""
+            ).trim().toUpperCase();
+
+            const sourceName = String(
+                disaster.Source_Name ||
+                disaster.source_name ||
+                ""
+            ).trim();
+
+            const sourceLabel =
+                [sourceClass, sourceName].filter(Boolean).join(" • ") || "N/A";
+
+            const marker = L.circleMarker(
+                [lat, lng],
+                {
+                    radius: 11,
+                    color: "#7c2d12",
+                    fillColor: "#ea580c",
+                    fillOpacity: 0.85
+                }
+            )
+                .addTo(map)
+                .bindPopup(`
+                    <b>${escapeHTML(title)}</b><br>
+                    Type: ${escapeHTML(type)}<br>
+                    Severity: ${escapeHTML(severity)}<br>
+                    Status: ${escapeHTML(status)}<br>
+                    Source: ${escapeHTML(sourceLabel)}<br>
+                    Coordinates: ${lat.toFixed(4)}, ${lng.toFixed(4)}
+                `);
+
+            disasterMarkers.push(marker);
+
+        });
+
+        console.log("Disaster Alerts Loaded on Map");
+
+    } catch (error) {
+
+        console.error(
+            "Disaster Map Error:",
             error
         );
 
@@ -585,6 +705,7 @@ document.addEventListener(
 
             await loadReportsOnMap();
             await loadResourcesOnMap();
+            await loadDisastersOnMap();
             await loadMapWeather();
 
         } catch (error) {
@@ -610,5 +731,6 @@ setInterval(() => {
 
     loadReportsOnMap();
     loadResourcesOnMap();
+    loadDisastersOnMap();
 
 }, 30000);

@@ -202,7 +202,13 @@ async function loadAnalysis() {
                         item.AI_Severity,
                         item.AI_Summary,
                         item.AI_Recommendation,
-                        item.AI_Visual_Findings
+                        item.AI_Visual_Findings,
+                        item.Source_Classification,
+                        item.source_classification,
+                        item.Source_Name,
+                        item.source_name,
+                        item.Disaster_Cross_Check?.Source,
+                        item.Disaster_Cross_Check?.Message
                     ].some(field =>
                         String(field || "").toLowerCase().includes(searchText)
                     );
@@ -425,6 +431,32 @@ function renderAnalysisCards(analyses) {
             </div>
         `;
 
+        const sourceClassification = String(
+            item.Source_Classification ||
+            item.source_classification ||
+            item.AI_Analysis?.Source_Classification ||
+            ""
+        ).trim().toUpperCase();
+
+        const sourceName = String(
+            item.Source_Name ||
+            item.source_name ||
+            item.AI_Analysis?.Source_Name ||
+            item.Disaster_Cross_Check?.Source ||
+            ""
+        ).trim();
+
+        const sourceLine = (sourceClassification || sourceName)
+            ? `
+                <p>
+                    <strong>Alert / Source Context:</strong>
+                    ${escapeHTML(
+                [sourceClassification, sourceName].filter(Boolean).join(" • ")
+            )}
+                </p>
+            `
+            : "";
+
         return `
             <div class="analysis-card ${priorityClass}">
 
@@ -433,6 +465,8 @@ function renderAnalysisCards(analyses) {
                 </h2>
 
                 ${authenticityBadge}
+
+                ${sourceLine}
 
                 <p>
                     <strong>Category:</strong>

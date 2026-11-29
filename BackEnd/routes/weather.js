@@ -181,6 +181,30 @@ router.get("/", async (req, res) => {
                     city
                 );
 
+                alertQuery.input(
+                    "DisasterCategory",
+                    sql.NVarChar,
+                    disasterType
+                );
+
+                alertQuery.input(
+                    "IssuingAuthority",
+                    sql.NVarChar,
+                    "RescueAI Weather Threshold Monitor"
+                );
+
+                alertQuery.input(
+                    "SourceCategory",
+                    sql.NVarChar,
+                    "WEATHER_THRESHOLD"
+                );
+
+                alertQuery.input(
+                    "VerificationStatus",
+                    sql.NVarChar,
+                    "WEATHER_HEURISTIC"
+                );
+
                 const alertResult = await alertQuery.query(`
     BEGIN TRY
         BEGIN TRANSACTION;
@@ -200,18 +224,32 @@ router.get("/", async (req, res) => {
                 Title,
                 Description,
                 Alert_Type,
+                Disaster_Category,
                 Severity,
                 Location_Name,
-                Status
+                Affected_Area,
+                Issuing_Authority,
+                Source_Category,
+                Verification_Status,
+                Status,
+                Issued_At,
+                Last_Updated_At
             )
             VALUES
             (
                 @Title,
                 @Description,
                 @AlertType,
+                @DisasterCategory,
                 @Severity,
                 @LocationName,
-                'Active'
+                @LocationName,
+                @IssuingAuthority,
+                @SourceCategory,
+                @VerificationStatus,
+                'Active',
+                SYSUTCDATETIME(),
+                SYSUTCDATETIME()
             );
 
             SET @Inserted = 1;
@@ -258,6 +296,14 @@ router.get("/", async (req, res) => {
             ...weatherData,
             riskLevel,
             disasterType
+        });
+
+        res.json({
+            ...weatherData,
+            riskLevel,
+            disasterType,
+            classification: "WEATHER_THRESHOLD",
+            classificationLabel: "Weather-Based Potential Risk"
         });
 
     } catch (error) {

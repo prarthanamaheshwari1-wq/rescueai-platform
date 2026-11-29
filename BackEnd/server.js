@@ -23,8 +23,10 @@ const weatherRoutes = require("./routes/weather");
 const resourceRoutes = require("./routes/resources");
 const volunteerRoutes = require("./routes/volunteers");
 const alertRoutes = require("./routes/alerts");
+const notificationRoutes = require("./routes/notifications");
 const { connectDB } = require("./config/db");
 const { connectRedis } = require("./config/redis");
+const { startAlertScheduler } = require("./services/alerts/alertIngestionService");
 
 const app = express();
 app.disable("x-powered-by");
@@ -38,6 +40,8 @@ const allowedOrigins = [
     "http://127.0.0.1:8000",
     "http://localhost:3002",
     "http://127.0.0.1:3002",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
     process.env.CLIENT_URL
 ].filter(Boolean);
 
@@ -125,6 +129,10 @@ const startServer = async () => {
 
     app.listen(PORT, "0.0.0.0", () => {
         console.log(`Server running on port ${PORT}`);
+        startAlertScheduler({
+            intervalMs: Number(process.env.ALERT_POLL_INTERVAL_MS || 5 * 60 * 1000),
+            runImmediately: process.env.ALERT_SYNC_ON_STARTUP !== "false"
+        });
     });
 };
 

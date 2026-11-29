@@ -377,6 +377,35 @@ document.addEventListener("DOMContentLoaded", () => {
                             `
                     }
 
+                    ${(() => {
+                        const crossCheck =
+                            data.Disaster_Cross_Check ||
+                            data.AI_Analysis?.Disaster_Cross_Check ||
+                            null;
+
+                        const sourceLabel = [
+                            crossCheck?.Source_Classification || crossCheck?.source_classification || data.Source_Classification,
+                            crossCheck?.Source || crossCheck?.Source_Name || data.Source_Name
+                        ].filter(Boolean).join(" • ");
+
+                        const summary =
+                            crossCheck?.Message ||
+                            crossCheck?.message ||
+                            "";
+
+                        if (!sourceLabel && !summary) {
+                            return "";
+                        }
+
+                        return `
+                            <div style="margin-top: 14px; padding: 10px 12px; border-radius: 6px; background: #f8fafc; border: 1px solid #cbd5e1;">
+                                <strong>Disaster / Alert Cross-Check:</strong>
+                                ${sourceLabel ? `<div>Source: ${escapeHTML(sourceLabel)}</div>` : ""}
+                                ${summary ? `<div>${escapeHTML(summary)}</div>` : ""}
+                            </div>
+                        `;
+                    })()}
+
 
                     <div
                         style="margin-top:20px;"
@@ -544,6 +573,15 @@ document.addEventListener("DOMContentLoaded", () => {
                         })()
                         : "N/A"
                 );
+
+                const sourceContext = [
+                    report.Source_Classification || report.source_classification,
+                    report.Source_Name || report.source_name
+                ].filter(Boolean).join(" • ");
+
+                if (sourceContext) {
+                    addDetail("Source", sourceContext);
+                }
 
                 if (report.Photo_Path) {
                     const normalizedPath =

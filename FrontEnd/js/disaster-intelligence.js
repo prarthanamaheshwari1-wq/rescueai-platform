@@ -15,6 +15,34 @@ function escapeHTML(value) {
     })[char]);
 }
 
+function formatSourceBadge(event) {
+    const classification = String(
+        event.Source_Classification ||
+        event.source_classification ||
+        event.sourceType ||
+        ""
+    ).trim().toUpperCase();
+
+    const sourceName = String(
+        event.Source_Name ||
+        event.source_name ||
+        event.Source ||
+        event.source ||
+        ""
+    ).trim();
+
+    const map = {
+        OFFICIAL_GOV: "Official Gov Alert",
+        VERIFIED_INTL: "Verified Intl Feed",
+        PRELIMINARY_SENSOR: "Preliminary Sensor",
+        WEATHER_THRESHOLD: "Weather Threshold",
+        AI_PREDICTION: "AI Prediction"
+    };
+
+    const tag = map[classification] || classification || "Disaster Alert";
+    return sourceName ? `${tag} (${sourceName})` : tag;
+}
+
 // ==========================================
 // AUTHENTICATED FETCH
 // ==========================================
@@ -274,29 +302,76 @@ async function loadEvents() {
 
 
         container.innerHTML = events.map(event => {
-            const type = String(event.Disaster_Type || "general")
+            const type = String(
+                event.Disaster_Type ||
+                event.disaster_type ||
+                "general"
+            )
                 .toLowerCase()
                 .replace(/[^a-z0-9_-]/g, "");
 
-            const name = escapeHTML(event.Disaster_Name || "Unnamed Disaster");
-            const disasterType = escapeHTML(event.Disaster_Type || "N/A");
-            const description = escapeHTML(event.Description || "No description available.");
-            const status = String(event.Status || "Unknown");
+            const name = escapeHTML(
+                event.Disaster_Name ||
+                event.Disaster_Title ||
+                event.disaster_name ||
+                "Unnamed Disaster"
+            );
+            const disasterType = escapeHTML(
+                event.Disaster_Type ||
+                event.disaster_type ||
+                "N/A"
+            );
+            const severity = escapeHTML(
+                event.Severity ||
+                event.severity ||
+                "N/A"
+            );
+            const region = escapeHTML(
+                event.Region ||
+                event.Location_Name ||
+                event.location_name ||
+                "N/A"
+            );
+            const sourceBadge = escapeHTML(formatSourceBadge(event));
+            const description = escapeHTML(
+                event.Description ||
+                event.description ||
+                "No description available."
+            );
+            const status = String(event.Status || event.status || "Unknown");
             const safeStatus = escapeHTML(status);
             const statusClass = status.toLowerCase()
                 .replace(/[^a-z0-9_-]/g, "");
 
-            const startDate = event.Start_Date
-                ? escapeHTML(new Date(event.Start_Date).toLocaleString())
+            const rawDate =
+                event.Start_Date ||
+                event.start_date ||
+                event.Issued_At ||
+                event.issued_at;
+            const startDate = rawDate
+                ? escapeHTML(new Date(rawDate).toLocaleString())
                 : "N/A";
 
             return `
                 <div class="event-card ${type}">
-                    <h3>${name}</h3>
+                    <div class="event-card-top">
+                        <h3>${name}</h3>
+                        <span class="source-tag">${sourceBadge}</span>
+                    </div>
 
                     <p>
                         <strong>Type:</strong>
                         ${disasterType}
+                    </p>
+
+                    <p>
+                        <strong>Severity:</strong>
+                        ${severity}
+                    </p>
+
+                    <p>
+                        <strong>Region / Location:</strong>
+                        ${region}
                     </p>
 
                     <p>

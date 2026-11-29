@@ -833,15 +833,41 @@ ${(() => {
 
             ${(() => {
                 const crossCheck =
-                    aiAnalysis.Disaster_Cross_Check || {};
+                    aiAnalysis.Disaster_Cross_Check ||
+                    report.Disaster_Cross_Check ||
+                    {};
 
                 const status = String(
-                    crossCheck.Status || "unavailable"
+                    crossCheck.Status || crossCheck.status || "unavailable"
                 ).toLowerCase();
 
                 const message =
                     crossCheck.Message ||
+                    crossCheck.message ||
                     "Disaster cross-check information is unavailable.";
+
+                const sourceClassification = String(
+                    crossCheck.Source_Classification ||
+                    crossCheck.source_classification ||
+                    ""
+                ).trim().toUpperCase();
+
+                const sourceName =
+                    crossCheck.Source ||
+                    crossCheck.Source_Name ||
+                    crossCheck.source_name ||
+                    "Unavailable";
+
+                const matchedEvent =
+                    crossCheck.Matched_Event ||
+                    crossCheck.matched_event ||
+                    crossCheck.Event_Title ||
+                    "";
+
+                const checkedAt =
+                    crossCheck.Checked_At ||
+                    crossCheck.checked_at ||
+                    "";
 
                 let title = "⚠️ Disaster Cross-Check Unavailable";
                 let style =
@@ -866,8 +892,35 @@ ${(() => {
                         <p>${escapeHTML(message)}</p>
                         <p>
                             <strong>Source:</strong>
-                            ${escapeHTML(crossCheck.Source || "Unavailable")}
+                            ${escapeHTML(sourceName)}
                         </p>
+                        ${sourceClassification
+                        ? `
+                                <p>
+                                    <strong>Source Classification:</strong>
+                                    ${escapeHTML(sourceClassification)}
+                                </p>
+                            `
+                        : ""
+                    }
+                        ${matchedEvent
+                        ? `
+                                <p>
+                                    <strong>Matched Event / Alert:</strong>
+                                    ${escapeHTML(matchedEvent)}
+                                </p>
+                            `
+                        : ""
+                    }
+                        ${checkedAt
+                        ? `
+                                <p>
+                                    <strong>Checked At:</strong>
+                                    ${escapeHTML(formatDate(checkedAt))}
+                                </p>
+                            `
+                        : ""
+                    }
                     </div>
                 `;
             })()}

@@ -73,6 +73,24 @@ async function loadWeather(
         ).textContent =
             data.disasterType;
 
+        const sourceElement =
+            document.getElementById("weatherSource");
+
+        if (sourceElement) {
+            sourceElement.textContent =
+                [data.sourceClassification || "WEATHER_THRESHOLD", data.sourceName]
+                    .filter(Boolean)
+                    .join(" • ");
+        }
+
+        const alertsCountElement =
+            document.getElementById("activeAlertsCount");
+
+        if (alertsCountElement && Array.isArray(data.activeAlerts)) {
+            alertsCountElement.textContent =
+                String(data.activeAlerts.length);
+        }
+
 
     } catch (error) {
 

@@ -5,6 +5,7 @@ function openPage(page) {
         "ai-analysis.html",
         "weather-dashboard.html",
         "disaster-intelligence.html",
+        "disaster-events.html",
         "authority-dashboard.html"
     ];
 

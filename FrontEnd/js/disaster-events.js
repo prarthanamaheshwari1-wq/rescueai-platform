@@ -208,6 +208,46 @@ async function loadDisasterEvents() {
 
 
         // ==========================================
+        // HELPER: SOURCE CLASSIFICATION BADGE
+        // ==========================================
+
+        const getSourceBadge = (disaster) => {
+            const rawClass = String(
+                disaster.Source_Classification ||
+                disaster.source_classification ||
+                disaster.sourceType ||
+                ""
+            ).trim().toUpperCase();
+
+            const sourceName = String(
+                disaster.Source_Name ||
+                disaster.source_name ||
+                disaster.Source ||
+                disaster.source ||
+                ""
+            ).trim();
+
+            const labels = {
+                OFFICIAL_GOV: { text: "Official Gov", cls: "badge-official-gov" },
+                VERIFIED_INTL: { text: "Verified Intl", cls: "badge-verified-intl" },
+                PRELIMINARY_SENSOR: { text: "Preliminary Sensor", cls: "badge-preliminary-sensor" },
+                WEATHER_THRESHOLD: { text: "Weather Threshold", cls: "badge-weather-threshold" },
+                AI_PREDICTION: { text: "AI Prediction", cls: "badge-ai-prediction" }
+            };
+
+            const meta = labels[rawClass] || {
+                text: rawClass || "Disaster Feed",
+                cls: "badge-default"
+            };
+
+            return {
+                label: sourceName ? `${meta.text} • ${sourceName}` : meta.text,
+                className: meta.cls
+            };
+        };
+
+
+        // ==========================================
         // RENDER TABLE ROWS
         // ==========================================
 
@@ -219,6 +259,7 @@ async function loadDisasterEvents() {
 
             const name =
                 disaster.Disaster_Name ||
+                disaster.Disaster_Title ||
                 disaster.disaster_name ||
                 "Untitled Alert";
 
@@ -232,13 +273,33 @@ async function loadDisasterEvents() {
                 disaster.status ||
                 "Unknown";
 
+            const severity =
+                disaster.Severity ||
+                disaster.severity ||
+                "";
+
+            const region =
+                disaster.Region ||
+                disaster.Location_Name ||
+                disaster.location_name ||
+                "";
+
             const startDate = formatDate(
                 disaster.Start_Date ||
-                disaster.start_date
+                disaster.start_date ||
+                disaster.Issued_At ||
+                disaster.issued_at
             );
 
+            const expiresAt = formatDate(
+                disaster.Expires_At ||
+                disaster.expires_at
+            );
+
+            const badge = getSourceBadge(disaster);
+
             const safeText = value =>
-                String(value).replace(/[&<>"']/g, char => ({
+                String(value ?? "").replace(/[&<>"']/g, char => ({
                     "&": "&amp;",
                     "<": "&lt;",
                     ">": "&gt;",
@@ -248,11 +309,18 @@ async function loadDisasterEvents() {
 
             return `
         <article class="disaster-event-card">
-            <h3>${safeText(name)}</h3>
+            <div class="disaster-card-header">
+                <span class="disaster-icon">${getDisasterIcon(type)}</span>
+                <h3>${safeText(name)}</h3>
+                <span class="source-badge ${safeText(badge.className)}">${safeText(badge.label)}</span>
+            </div>
             <p><strong>Type:</strong> ${safeText(type)}</p>
+            ${severity ? `<p><strong>Severity:</strong> ${safeText(severity)}</p>` : ""}
+            ${region ? `<p><strong>Area / Region:</strong> ${safeText(region)}</p>` : ""}
             <p><strong>Description:</strong> ${safeText(description)}</p>
             <p><strong>Status:</strong> ${safeText(status)}</p>
             <p><strong>Start Date:</strong> ${safeText(startDate)}</p>
+            ${expiresAt !== "N/A" ? `<p><strong>Expires:</strong> ${safeText(expiresAt)}</p>` : ""}
         </article>
     `;
         }).join("");

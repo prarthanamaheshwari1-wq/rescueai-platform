@@ -127,6 +127,17 @@ document.addEventListener("DOMContentLoaded", () => {
             window.RescueAIAccessToken =
                 data.accessToken;
 
+            if (typeof window.registerAndSubscribePush === "function") {
+                try {
+                    await Promise.race([
+                        window.registerAndSubscribePush(data.accessToken),
+                        new Promise((resolve) => setTimeout(resolve, 4000))
+                    ]);
+                } catch (pushError) {
+                    console.warn("Push subscription skipped:", pushError.message);
+                }
+            }
+
 
             // ==========================================
             // USER INFORMATION
