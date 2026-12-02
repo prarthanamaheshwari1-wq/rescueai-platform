@@ -51,6 +51,8 @@ def generate_launch_description():
             '/tf@tf2_msgs/msg/TFMessage@gz.msgs.Pose_V',
             '/clock@rosgraph_msgs/msg/Clock@gz.msgs.Clock',
             '/scan@sensor_msgs/msg/LaserScan@gz.msgs.LaserScan',
+'/camera/image_raw@sensor_msgs/msg/Image@gz.msgs.Image',
+            '/imu/data@sensor_msgs/msg/Imu@gz.msgs.IMU',
         ],
     )
 
