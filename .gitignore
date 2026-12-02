@@ -2,3 +2,5 @@ node_modules/
 .env
 *.log
 uploads/
+# Local HTTPS certificates
+/certs/
