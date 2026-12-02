@@ -8,7 +8,7 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('rescueai_sim')
-    world_path = os.path.join(pkg_share, 'worlds', 'disaster_world.sdf')
+    world_path = os.path.join(pkg_share, 'worlds', 'rescue_warehouse.sdf')
     urdf_path = os.path.join(pkg_share, 'urdf', 'rescue_bot.urdf')
 
     with open(urdf_path, 'r', encoding='utf-8') as f:

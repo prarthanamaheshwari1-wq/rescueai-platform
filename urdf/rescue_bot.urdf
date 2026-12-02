@@ -1,220 +1,220 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <robot name="rescueai_rover">
   <material name="rescue_orange">
-    <color rgba="0.92 0.34 0.06 1.0"/>
+    <color rgba="0.92 0.34 0.06 1.0" />
   </material>
   <material name="dark_graphite">
-    <color rgba="0.18 0.20 0.23 1.0"/>
+    <color rgba="0.18 0.20 0.23 1.0" />
   </material>
   <material name="safety_yellow">
-    <color rgba="0.95 0.75 0.08 1.0"/>
+    <color rgba="0.95 0.75 0.08 1.0" />
   </material>
   <material name="rubber_black">
-    <color rgba="0.08 0.09 0.10 1.0"/>
+    <color rgba="0.08 0.09 0.10 1.0" />
   </material>
   <material name="sensor_blue">
-    <color rgba="0.12 0.42 0.78 1.0"/>
+    <color rgba="0.12 0.42 0.78 1.0" />
   </material>
 
-  <link name="base_footprint"/>
+  <link name="base_footprint" />
 
   <link name="base_link">
     <inertial>
-      <mass value="12.0"/>
-      <origin xyz="0 0 0.12"/>
-      <inertia ixx="0.25" ixy="0" ixz="0" iyy="0.40" iyz="0" izz="0.50"/>
+      <mass value="12.0" />
+      <origin xyz="0 0 0.12" />
+      <inertia ixx="0.25" ixy="0" ixz="0" iyy="0.40" iyz="0" izz="0.50" />
     </inertial>
 
-    <!-- Main rescue orange chassis -->
+    
     <visual>
-      <origin xyz="0 0 0.12"/>
+      <origin xyz="0 0 0.12" />
       <geometry>
-        <box size="0.55 0.40 0.18"/>
+        <box size="0.55 0.40 0.18" />
       </geometry>
-      <material name="rescue_orange"/>
+      <material name="rescue_orange" />
     </visual>
 
-    <!-- Top dark graphite protective panel -->
+    
     <visual name="top_protective_panel">
-      <origin xyz="-0.02 0 0.215"/>
+      <origin xyz="-0.02 0 0.215" />
       <geometry>
-        <box size="0.46 0.32 0.015"/>
+        <box size="0.46 0.32 0.015" />
       </geometry>
-      <material name="dark_graphite"/>
+      <material name="dark_graphite" />
     </visual>
 
-    <!-- Front & side yellow safety bumper accents -->
+    
     <visual name="front_safety_strip">
-      <origin xyz="0.28 0 0.10"/>
+      <origin xyz="0.28 0 0.10" />
       <geometry>
-        <box size="0.015 0.36 0.04"/>
+        <box size="0.015 0.36 0.04" />
       </geometry>
-      <material name="safety_yellow"/>
+      <material name="safety_yellow" />
     </visual>
     <visual name="left_safety_strip">
-      <origin xyz="0.05 0.205 0.19"/>
+      <origin xyz="0.05 0.205 0.19" />
       <geometry>
-        <box size="0.34 0.012 0.025"/>
+        <box size="0.34 0.012 0.025" />
       </geometry>
-      <material name="safety_yellow"/>
+      <material name="safety_yellow" />
     </visual>
     <visual name="right_safety_strip">
-      <origin xyz="0.05 -0.205 0.19"/>
+      <origin xyz="0.05 -0.205 0.19" />
       <geometry>
-        <box size="0.34 0.012 0.025"/>
+        <box size="0.34 0.012 0.025" />
       </geometry>
-      <material name="safety_yellow"/>
+      <material name="safety_yellow" />
     </visual>
 
     <collision>
-      <origin xyz="0 0 0.12"/>
+      <origin xyz="0 0 0.12" />
       <geometry>
-        <box size="0.55 0.40 0.18"/>
+        <box size="0.55 0.40 0.18" />
       </geometry>
     </collision>
-  </link>
+  <visual name="upper_armor_shell"><origin xyz="-0.01 0 0.185" /><geometry><box size="0.50 0.36 0.09" /></geometry><material name="hull_white" /></visual><visual name="front_light_left"><origin xyz="0.245 0.11 0.185" /><geometry><box size="0.015 0.045 0.03" /></geometry><material name="headlight_white" /></visual><visual name="front_light_right"><origin xyz="0.245 -0.11 0.185" /><geometry><box size="0.015 0.045 0.03" /></geometry><material name="headlight_white" /></visual><visual name="rear_beacon_left"><origin xyz="-0.265 0.11 0.185" /><geometry><box size="0.015 0.045 0.03" /></geometry><material name="beacon_red" /></visual><visual name="rear_beacon_right"><origin xyz="-0.265 -0.11 0.185" /><geometry><box size="0.015 0.045 0.03" /></geometry><material name="beacon_red" /></visual><visual name="lidar_mast_column"><origin xyz="0.05 0 0.295" /><geometry><cylinder radius="0.026" length="0.13" /></geometry><material name="dark_graphite" /></visual><visual name="comms_antenna"><origin xyz="-0.20 0.14 0.31" /><geometry><cylinder radius="0.006" length="0.17" /></geometry><material name="rubber_black" /></visual></link>
 
   <joint name="base_joint" type="fixed">
-    <parent link="base_footprint"/>
-    <child link="base_link"/>
-    <origin xyz="0 0 0.08"/>
+    <parent link="base_footprint" />
+    <child link="base_link" />
+    <origin xyz="0 0 0.08" />
   </joint>
 
   <link name="left_wheel">
     <inertial>
-      <mass value="1.5"/>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
-      <inertia ixx="0.02" ixy="0" ixz="0" iyy="0.02" iyz="0" izz="0.03"/>
+      <mass value="1.5" />
+      <origin xyz="0 0 0" rpy="1.5708 0 0" />
+      <inertia ixx="0.02" ixy="0" ixz="0" iyy="0.02" iyz="0" izz="0.03" />
     </inertial>
     <visual>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <origin xyz="0 0 0" rpy="1.5708 0 0" />
       <geometry>
-        <cylinder radius="0.08" length="0.05"/>
+        <cylinder radius="0.08" length="0.05" />
       </geometry>
-      <material name="rubber_black"/>
+      <material name="rubber_black" />
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <origin xyz="0 0 0" rpy="1.5708 0 0" />
       <geometry>
-        <cylinder radius="0.08" length="0.05"/>
+        <cylinder radius="0.08" length="0.05" />
       </geometry>
     </collision>
-  </link>
+  <visual name="left_wheel_hub"><origin xyz="0 0.022 0" rpy="1.5708 0 0" /><geometry><cylinder radius="0.04" length="0.02" /></geometry><material name="rim_grey" /></visual></link>
 
   <joint name="left_wheel_joint" type="continuous">
-    <parent link="base_link"/>
-    <child link="left_wheel"/>
-    <origin xyz="0.05 0.225 0.08"/>
-    <axis xyz="0 1 0"/>
+    <parent link="base_link" />
+    <child link="left_wheel" />
+    <origin xyz="0.05 0.225 0.08" />
+    <axis xyz="0 1 0" />
   </joint>
 
   <link name="right_wheel">
     <inertial>
-      <mass value="1.5"/>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
-      <inertia ixx="0.02" ixy="0" ixz="0" iyy="0.02" iyz="0" izz="0.03"/>
+      <mass value="1.5" />
+      <origin xyz="0 0 0" rpy="1.5708 0 0" />
+      <inertia ixx="0.02" ixy="0" ixz="0" iyy="0.02" iyz="0" izz="0.03" />
     </inertial>
     <visual>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <origin xyz="0 0 0" rpy="1.5708 0 0" />
       <geometry>
-        <cylinder radius="0.08" length="0.05"/>
+        <cylinder radius="0.08" length="0.05" />
       </geometry>
-      <material name="rubber_black"/>
+      <material name="rubber_black" />
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <origin xyz="0 0 0" rpy="1.5708 0 0" />
       <geometry>
-        <cylinder radius="0.08" length="0.05"/>
+        <cylinder radius="0.08" length="0.05" />
       </geometry>
     </collision>
-  </link>
+  <visual name="right_wheel_hub"><origin xyz="0 -0.022 0" rpy="1.5708 0 0" /><geometry><cylinder radius="0.04" length="0.02" /></geometry><material name="rim_grey" /></visual></link>
 
   <joint name="right_wheel_joint" type="continuous">
-    <parent link="base_link"/>
-    <child link="right_wheel"/>
-    <origin xyz="0.05 -0.225 0.08"/>
-    <axis xyz="0 1 0"/>
+    <parent link="base_link" />
+    <child link="right_wheel" />
+    <origin xyz="0.05 -0.225 0.08" />
+    <axis xyz="0 1 0" />
   </joint>
 
   <link name="rear_caster">
     <inertial>
-      <mass value="0.5"/>
-      <origin xyz="0 0 0"/>
-      <inertia ixx="0.005" ixy="0" ixz="0" iyy="0.005" iyz="0" izz="0.005"/>
+      <mass value="0.5" />
+      <origin xyz="0 0 0" />
+      <inertia ixx="0.005" ixy="0" ixz="0" iyy="0.005" iyz="0" izz="0.005" />
     </inertial>
     <visual>
-      <origin xyz="0 0 0"/>
+      <origin xyz="0 0 0" />
       <geometry>
-        <sphere radius="0.04"/>
+        <sphere radius="0.04" />
       </geometry>
-      <material name="rubber_black"/>
+      <material name="rubber_black" />
     </visual>
     <collision>
-      <origin xyz="0 0 0"/>
+      <origin xyz="0 0 0" />
       <geometry>
-        <sphere radius="0.04"/>
+        <sphere radius="0.04" />
       </geometry>
     </collision>
   </link>
 
   <joint name="rear_caster_joint" type="fixed">
-    <parent link="base_link"/>
-    <child link="rear_caster"/>
-    <origin xyz="-0.20 0 0.04"/>
+    <parent link="base_link" />
+    <child link="rear_caster" />
+    <origin xyz="-0.20 0 0.04" />
   </joint>
 
   <link name="sensor_mount_link">
     <inertial>
-      <mass value="0.2"/>
-      <origin xyz="0 0 0"/>
-      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      <mass value="0.2" />
+      <origin xyz="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
     </inertial>
     <visual>
-      <origin xyz="0 0 0"/>
+      <origin xyz="0 0 0" />
       <geometry>
-        <box size="0.10 0.10 0.05"/>
+        <box size="0.10 0.10 0.05" />
       </geometry>
-      <material name="sensor_blue"/>
+      <material name="sensor_blue" />
     </visual>
     <collision>
-      <origin xyz="0 0 0"/>
+      <origin xyz="0 0 0" />
       <geometry>
-        <box size="0.10 0.10 0.05"/>
+        <box size="0.10 0.10 0.05" />
       </geometry>
     </collision>
   </link>
 
   <joint name="sensor_mount_joint" type="fixed">
-    <parent link="base_link"/>
-    <child link="sensor_mount_link"/>
-    <origin xyz="0.18 0 0.235"/>
+    <parent link="base_link" />
+    <child link="sensor_mount_link" />
+    <origin xyz="0.05 0 0.365" />
   </joint>
 
   <link name="lidar_link">
     <inertial>
-      <mass value="0.15"/>
-      <origin xyz="0 0 0"/>
-      <inertia ixx="0.0005" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.0005"/>
+      <mass value="0.15" />
+      <origin xyz="0 0 0" />
+      <inertia ixx="0.0005" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.0005" />
     </inertial>
     <visual>
-      <origin xyz="0 0 0"/>
+      <origin xyz="0 0 0" />
       <geometry>
-        <cylinder radius="0.045" length="0.04"/>
+        <cylinder radius="0.045" length="0.04" />
       </geometry>
-      <material name="dark_graphite"/>
+      <material name="dark_graphite" />
     </visual>
     <collision>
-      <origin xyz="0 0 0"/>
+      <origin xyz="0 0 0" />
       <geometry>
-        <cylinder radius="0.045" length="0.04"/>
+        <cylinder radius="0.045" length="0.04" />
       </geometry>
     </collision>
-  </link>
+  <visual name="lidar_scan_ring"><origin xyz="0 0 0" rpy="0 0 0" /><geometry><cylinder radius="0.054" length="0.012" /></geometry><material name="sensor_blue" /></visual></link>
 
   <joint name="lidar_joint" type="fixed">
-    <parent link="sensor_mount_link"/>
-    <child link="lidar_link"/>
-    <origin xyz="0 0 0.045"/>
+    <parent link="sensor_mount_link" />
+    <child link="lidar_link" />
+    <origin xyz="0 0 0.045" />
   </joint>
 
   <gazebo reference="lidar_link">
@@ -260,4 +260,4 @@
       <joint_name>right_wheel_joint</joint_name>
     </plugin>
   </gazebo>
-</robot>
+<material name="hull_white"><color rgba="0.88 0.90 0.92 1.0" /></material><material name="beacon_red"><color rgba="0.92 0.12 0.10 1.0" /></material><material name="headlight_white"><color rgba="0.98 0.98 0.94 1.0" /></material><material name="rim_grey"><color rgba="0.45 0.48 0.52 1.0" /></material></robot>
