@@ -1,0 +1,213 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="rescueai_disaster_world">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"></plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"></plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"></plugin>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+
+    <scene>
+      <ambient>0.45 0.48 0.52 1.0</ambient>
+      <background>0.55 0.72 0.88 1.0</background>
+      <shadows>true</shadows>
+      <grid>false</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 15 0 0 0</pose>
+      <diffuse>0.92 0.90 0.86 1.0</diffuse>
+      <specular>0.25 0.25 0.25 1.0</specular>
+      <attenuation>
+        <range>100</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.35 0.25 -0.9</direction>
+    </light>
+
+    <model name="disaster_ground">
+      <static>true</static>
+      <link name="link">
+        <collision name="c">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>40 40</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="v">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>40 40</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.62 0.64 0.66 1.0</ambient>
+            <diffuse>0.68 0.70 0.72 1.0</diffuse>
+            <specular>0.08 0.08 0.08 1.0</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="damaged_wall_north">
+      <static>true</static>
+      <pose>0 8 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry>
+            <box>
+              <size>14 0.5 1.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="v">
+          <geometry>
+            <box>
+              <size>14 0.5 1.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.48 0.50 0.53 1.0</ambient>
+            <diffuse>0.56 0.58 0.61 1.0</diffuse>
+            <specular>0.10 0.10 0.10 1.0</specular>
+          </material>
+        </visual>
+        <visual name="hazard_trim">
+          <pose>0 0 -0.58 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>14.02 0.52 0.18</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.85 0.62 0.05 1.0</ambient>
+            <diffuse>0.95 0.72 0.08 1.0</diffuse>
+            <specular>0.15 0.15 0.15 1.0</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="collapsed_building_left">
+      <static>true</static>
+      <pose>-5.5 2.5 0.9 0.05 -0.06 0.2</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry>
+            <box>
+              <size>3.2 2.4 1.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="v">
+          <geometry>
+            <box>
+              <size>3.2 2.4 1.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.45 0.37 0.30 1.0</ambient>
+            <diffuse>0.55 0.45 0.36 1.0</diffuse>
+            <specular>0.08 0.08 0.08 1.0</specular>
+          </material>
+        </visual>
+        <visual name="upper_slab">
+          <pose>-0.25 0.1 0.96 0.08 0.12 -0.15</pose>
+          <geometry>
+            <box>
+              <size>2.2 1.7 0.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.43 0.45 1.0</ambient>
+            <diffuse>0.50 0.52 0.55 1.0</diffuse>
+            <specular>0.10 0.10 0.10 1.0</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="debris_block_1">
+      <static>false</static>
+      <pose>2.0 1.6 0.3 0.12 0.08 0.4</pose>
+      <link name="link">
+        <inertial>
+          <mass>15.0</mass>
+          <inertia>
+            <ixx>0.5</ixx>
+            <iyy>0.5</iyy>
+            <izz>0.5</izz>
+          </inertia>
+        </inertial>
+        <collision name="c">
+          <geometry>
+            <box>
+              <size>1.1 0.8 0.6</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="v">
+          <geometry>
+            <box>
+              <size>1.1 0.8 0.6</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.68 0.36 0.16 1.0</ambient>
+            <diffuse>0.82 0.44 0.18 1.0</diffuse>
+            <specular>0.12 0.12 0.12 1.0</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obstacle_barrier">
+      <static>true</static>
+      <pose>3.6 3.4 0.55 0 0 -0.4</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry>
+            <box>
+              <size>1.6 0.6 1.1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="v">
+          <geometry>
+            <box>
+              <size>1.6 0.6 1.1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.85 0.65 0.05 1.0</ambient>
+            <diffuse>0.96 0.75 0.08 1.0</diffuse>
+            <specular>0.15 0.15 0.15 1.0</specular>
+          </material>
+        </visual>
+        <visual name="stripe_dark">
+          <pose>0 0 0.1 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.62 0.62 0.25</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.12 0.13 0.15 1.0</ambient>
+            <diffuse>0.16 0.17 0.19 1.0</diffuse>
+            <specular>0.20 0.20 0.20 1.0</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
