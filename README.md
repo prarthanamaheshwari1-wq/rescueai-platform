@@ -1,15 +1,17 @@
 # 🚨 RescueAI — AI-Powered Disaster Response Platform
 
-RescueAI is an AI-assisted disaster response platform designed to improve emergency reporting, disaster information management, resource coordination, and response operations.
+RescueAI is an AI-assisted disaster response platform that combines emergency reporting, artificial intelligence, disaster intelligence, resource coordination, and robotics simulation to support more organized disaster-response operations.
 
-The platform combines modern web technologies, artificial intelligence, image processing, location-based analysis, and disaster alert monitoring to help citizens report emergencies and enable authorities to manage incidents, volunteers, and resources more effectively.
+The platform enables citizens to submit emergency reports, helps authorities analyze and verify incidents, provides disaster alert monitoring, and supports the coordination of volunteers and emergency resources.
+
+RescueAI also includes a ROS 2-based robotics simulation with LiDAR sensing, obstacle detection, emergency stopping, and autonomous patrol capabilities.
 
 ## 🌟 Key Features
 
 ### 🆘 1. Emergency Reporting
 - Submit emergency and disaster-related reports.
 - Provide incident descriptions and geographical coordinates.
-- Capture and upload photographs as supporting evidence.
+- Upload photographs as supporting evidence.
 - Track submitted reports using report IDs.
 - Monitor incident status and updates.
 
@@ -24,10 +26,10 @@ The platform combines modern web technologies, artificial intelligence, image pr
 - Image authenticity analysis.
 - Image source verification.
 - Duplicate image and report detection.
-- Perceptual hashing for identifying visually similar images.
+- Perceptual hashing for visually similar images.
 - Incident and location consistency checks.
 - Disaster source cross-checking.
-- Suspicious submissions can be flagged for manual verification.
+- Suspicious submissions flagged for manual verification.
 
 ### 🌍 4. Disaster Intelligence and Alert Monitoring
 - Monitor disaster-related information and events.
@@ -73,6 +75,26 @@ The platform combines modern web technologies, artificial intelligence, image pr
 - URL and image-source validation.
 - Security-focused rendering and navigation checks.
 
+### 🤖 9. Robotics Simulation and Autonomous Patrol
+
+RescueAI includes a ROS 2-based robotics simulation designed to explore how autonomous robotic systems can support disaster-response environments.
+
+Implemented capabilities include:
+
+- Simulated rescue rover with a custom URDF robot model.
+- Gazebo-based disaster-response and warehouse simulation environment.
+- LiDAR sensor integration for environmental perception.
+- LaserScan (`/scan`) and PointCloud2 (`/scan/points`) topic support.
+- ROS-Gazebo communication through parameter bridges.
+- Autonomous patrol node with LiDAR-based obstacle avoidance.
+- Safe-stop node for emergency obstacle stopping.
+- Configurable obstacle-stop threshold of 0.60 metres.
+- Robot movement and velocity control through `/cmd_vel`.
+- Simulation support for odometry, camera, IMU, and transform data.
+- Launch configuration for starting the simulation and related ROS nodes.
+
+The robotics module provides a simulation foundation for exploring autonomous navigation and safer movement in disaster-response scenarios.
+
 ## 🛠️ Technology Stack
 
 | Category | Technologies |
@@ -86,19 +108,25 @@ The platform combines modern web technologies, artificial intelligence, image pr
 | Image Processing | Sharp |
 | Authentication | JWT, bcrypt, Redis |
 | Notifications | Web Push, Service Workers |
-| Testing | Node.js Test Runner |
+| Robotics Middleware | ROS 2 |
+| Robotics Simulation | Gazebo |
+| Robot Description | URDF |
+| Robot Programming | Python |
+| Robotics Sensors | LiDAR |
+| Testing | Node.js Test Runner, ROS 2 package build tools |
 | Version Control | Git and GitHub |
 
 ## 🏗️ Project Architecture
 
-RescueAI follows a frontend-backend architecture with dedicated services for AI analysis, image processing, disaster alerts, and response coordination.
+RescueAI follows a modular architecture combining web-based disaster management with a dedicated robotics simulation module.
 
-- **Frontend:** Provides interfaces for citizens, volunteers, and authorities.
-- **Backend:** Handles API requests, authentication, report processing, alert ingestion, notifications, and business logic.
+- **Frontend:** Interfaces for citizens, volunteers, and authorities.
+- **Backend:** API requests, authentication, report processing, alert ingestion, notifications, and business logic.
 - **Database:** Microsoft SQL Server stores incident, user, resource, and assignment information.
 - **Redis:** Supports authentication sessions and token management.
 - **AI and Image Processing:** Analyze submitted reports and images to support verification and prioritization.
-- **Alert Ingestion and Notifications:** Collect and process disaster alerts and support browser push notifications through service workers.
+- **Alert Ingestion and Notifications:** Collect and process disaster alerts and support browser push notifications.
+- **Robotics Module:** ROS 2 and Gazebo-based rescue rover simulation with LiDAR sensing, obstacle avoidance, and autonomous patrol capabilities.
 
 ## 📁 Project Structure
 
@@ -109,7 +137,8 @@ rescueai-platform/
 │   ├── assets/
 │   ├── css/
 │   ├── js/
-│   │   └── pushClient.js
+│   │   ├── pushClient.js
+│   │   └── ...
 │   ├── sw.js
 │   └── *.html
 │
@@ -125,6 +154,19 @@ rescueai-platform/
 │
 ├── Database/
 │
+├── Robotics/
+│   └── rescueai_sim/
+│       ├── launch/
+│       │   └── rescue_sim.launch.py
+│       ├── rescueai_sim/
+│       │   ├── auto_patrol.py
+│       │   └── safe_stop.py
+│       ├── urdf/
+│       │   └── rescue_bot.urdf
+│       ├── worlds/
+│       ├── setup.py
+│       └── README.md
+│
 └── README.md
 ```
 
@@ -132,7 +174,7 @@ rescueai-platform/
 
 ### Prerequisites
 
-Install the following software before running the project:
+Install the following software before running the web platform:
 
 - Node.js
 - npm
@@ -140,7 +182,15 @@ Install the following software before running the project:
 - Redis-compatible server (Redis or Memurai)
 - Git
 
-AI functionality and external integrations also require the appropriate API credentials and environment configuration.
+For the robotics simulation, you will also need:
+
+- ROS 2
+- Gazebo with compatible ROS 2 integration
+- Python
+- `colcon` build tools
+- Required ROS 2 and Gazebo packages
+
+AI functionality and external integrations require appropriate API credentials and environment configuration.
 
 ### 1. Clone the Repository
 
@@ -202,7 +252,23 @@ Make sure the database and Redis-compatible service are running before starting 
 
 Browser notifications also require browser notification permission and the appropriate push notification configuration.
 
-## 🧪 Testing
+### 6. Robotics Simulation
+
+The robotics package is located at:
+
+```text
+Robotics/rescueai_sim/
+```
+
+It contains the ROS 2 package, robot description, simulation launch files, and autonomous patrol and safety nodes.
+
+For robotics-specific installation, workspace setup, dependencies, and simulation launch instructions, refer to:
+
+`Robotics/rescueai_sim/README.md`
+
+The ROS 2 package should be built and launched in a compatible ROS 2 workspace with the required Gazebo integration installed.
+
+## 🧪 Testing and Verification
 
 ### Backend Automated Tests
 
@@ -225,9 +291,21 @@ Get-ChildItem -Path . -Filter *.js -Recurse |
 
 These checks help identify JavaScript syntax errors.
 
-### Verified Test Results
+### Robotics Package Verification
 
-Previously recorded verification results:
+The robotics module has previously undergone the following local checks:
+
+- URDF parsing using `check_urdf`.
+- ROS 2 package build using `colcon build`.
+- Gazebo simulation launch.
+- Robot spawning in the simulation.
+- ROS-Gazebo bridge initialization.
+- LiDAR topic bridge configuration.
+- Simulation shutdown and node cleanup.
+
+### Previously Recorded Backend Verification
+
+Previously recorded results include:
 
 - Backend automated tests: 69 passed.
 - Failed tests: 0.
@@ -239,7 +317,7 @@ Previously recorded verification results:
 - Disaster alert retrieval and dashboard integration: Verified.
 - Browser notification delivery: Verified locally.
 
-Test results should be re-run against the latest repository version before making a new verification claim.
+These are historical verification results. Re-run the relevant tests against the latest repository version before making a new release or claiming current test status.
 
 ## 🔒 Security Implementation
 
@@ -261,7 +339,7 @@ RescueAI includes security-focused implementation and review covering:
 
 ## 🎯 Project Objectives
 
-The primary objective of RescueAI is to create a technology-assisted disaster response environment that helps:
+The primary objective of RescueAI is to create a technology-assisted disaster-response environment that helps:
 
 - Simplify emergency reporting.
 - Organize disaster-related information.
@@ -270,9 +348,10 @@ The primary objective of RescueAI is to create a technology-assisted disaster re
 - Assist authorities in response prioritization.
 - Monitor disaster alerts.
 - Coordinate volunteers and emergency resources.
-- Provide better visibility into incident status and response operations.
+- Explore autonomous robotic assistance through simulation.
+- Improve visibility into incident status and response operations.
 
-RescueAI aims to support more organized and informed disaster-response coordination through technology.
+RescueAI aims to support more organized and informed disaster-response coordination through AI, software engineering, and robotics.
 
 ## 👩‍💻 Developer
 
@@ -286,16 +365,29 @@ Project Repository: [RescueAI](https://github.com/prarthanamaheshwari1-wq/rescue
 
 ## 📌 Project Status
 
-**Current Status: Core Development and Local Integration Verification Completed**
+**Current Status: Core Platform and Robotics Integration Implemented — Further Validation and Release Preparation Ongoing**
 
-The major frontend, backend, database, authentication, AI-assisted analysis, disaster intelligence, alert ingestion, browser notification, and resource coordination components have been implemented.
+The project includes:
 
-The project has passed its previously recorded backend automated tests and the local integration checks listed above.
+- Emergency reporting and incident tracking.
+- AI-assisted report analysis and image verification.
+- Disaster intelligence and alert ingestion.
+- Browser push notifications.
+- Volunteer and resource coordination.
+- Authentication and role-based access.
+- Responsive frontend interfaces.
+- ROS 2 and Gazebo-based rescue rover simulation.
+- LiDAR-based obstacle detection and autonomous patrol.
+- Emergency obstacle-stop functionality.
 
-The latest disaster alert ingestion and push notification implementation has also been committed and pushed to the main GitHub branch.
+The robotics integration has been committed and pushed to the `main` GitHub branch.
 
-Production deployment, environment-specific validation, and additional end-to-end testing remain part of the final release preparation.
+Production deployment, environment-specific validation, updated end-to-end testing, and final release preparation remain part of the development roadmap.
+
+**Primary GitHub development branch: `main`**
+
+All future project commits and pushes should be made to `main`.
 
 ---
 
-**RescueAI — Technology-Assisted Disaster Response and Coordination.**
+**RescueAI — Technology-Assisted Disaster Response, Intelligence, Coordination, and Robotics.**
