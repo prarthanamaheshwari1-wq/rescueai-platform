@@ -2,15 +2,9 @@
 
 RescueAI is an AI-assisted disaster response platform that combines emergency reporting, artificial intelligence, disaster intelligence, resource coordination, and robotics simulation to support more organized disaster-response operations.
 
-<<<<<<< HEAD
-The platform combines modern web technologies, artificial intelligence, image processing, and location-based analysis to help citizens report emergencies and enable authorities to manage incidents, volunteers, and resources more effectively.
-
----
-=======
 The platform enables citizens to submit emergency reports, helps authorities analyze and verify incidents, provides disaster alert monitoring, and supports the coordination of volunteers and emergency resources.
 
 RescueAI also includes a ROS 2-based robotics simulation with LiDAR sensing, obstacle detection, emergency stopping, and autonomous patrol capabilities.
->>>>>>> origin/main
 
 ## 🌟 Key Features
 
@@ -73,9 +67,6 @@ RescueAI also includes a ROS 2-based robotics simulation with LiDAR sensing, obs
 - Dynamic frontend-backend communication.
 - Security-focused rendering and navigation checks.
 
-<<<<<<< HEAD
----
-=======
 ### 🤖 9. Robotics Simulation and Autonomous Patrol
 
 RescueAI includes a ROS 2-based robotics simulation designed to explore how autonomous robotic systems can support disaster-response environments.
@@ -95,7 +86,6 @@ Implemented capabilities include:
 - Launch configuration for starting the simulation and related ROS nodes.
 
 The robotics module provides a simulation foundation for exploring autonomous navigation and safer movement in disaster-response scenarios.
->>>>>>> origin/main
 
 ## 🛠️ Technology Stack
 
@@ -109,9 +99,6 @@ The robotics module provides a simulation foundation for exploring autonomous na
 | Machine Learning | Hugging Face Transformers |
 | Image Processing | Sharp |
 | Authentication | JWT, bcrypt, Redis |
-<<<<<<< HEAD
-| Testing | Node.js Test Runner |
-=======
 | Notifications | Web Push, Service Workers |
 | Robotics Middleware | ROS 2 |
 | Robotics Simulation | Gazebo |
@@ -119,24 +106,12 @@ The robotics module provides a simulation foundation for exploring autonomous na
 | Robot Programming | Python |
 | Robotics Sensors | LiDAR |
 | Testing | Node.js Test Runner, ROS 2 package build tools |
->>>>>>> origin/main
 | Version Control | Git and GitHub |
 
 ---
 
 ## 🏗️ Project Architecture
 
-<<<<<<< HEAD
-RescueAI follows a frontend-backend architecture.
-
-1. **Frontend:** Provides interfaces for citizens, volunteers, and authorities.
-2. **Backend:** Handles API requests, authentication, report processing, and business logic.
-3. **Database:** Microsoft SQL Server stores incident, user, resource, and assignment information.
-4. **Redis:** Supports authentication sessions and token management.
-5. **AI and Image Processing:** Analyze submitted reports and images to support verification and prioritization.
-
----
-=======
 RescueAI follows a modular architecture combining web-based disaster management with a dedicated robotics simulation module.
 
 - **Frontend:** Interfaces for citizens, volunteers, and authorities.
@@ -146,7 +121,6 @@ RescueAI follows a modular architecture combining web-based disaster management 
 - **AI and Image Processing:** Analyze submitted reports and images to support verification and prioritization.
 - **Alert Ingestion and Notifications:** Collect and process disaster alerts and support browser push notifications.
 - **Robotics Module:** ROS 2 and Gazebo-based rescue rover simulation with LiDAR sensing, obstacle avoidance, and autonomous patrol capabilities.
->>>>>>> origin/main
 
 ## 📁 Project Structure
 
@@ -157,12 +131,9 @@ rescueai-platform/
 │   ├── assets/
 │   ├── css/
 │   ├── js/
-<<<<<<< HEAD
-=======
 │   │   ├── pushClient.js
 │   │   └── ...
 │   ├── sw.js
->>>>>>> origin/main
 │   └── *.html
 │
 ├── BackEnd/
@@ -206,9 +177,6 @@ Install the following software before running the web platform:
 - Redis-compatible server (Redis or Memurai)
 - Git
 
-<<<<<<< HEAD
-AI functionality also requires the appropriate API credentials.
-=======
 For the robotics simulation, you will also need:
 
 - ROS 2
@@ -218,7 +186,6 @@ For the robotics simulation, you will also need:
 - Required ROS 2 and Gazebo packages
 
 AI functionality and external integrations require appropriate API credentials and environment configuration.
->>>>>>> origin/main
 
 ### 1. Clone the Repository
 
@@ -320,17 +287,6 @@ These checks help identify JavaScript syntax errors.
 
 ### Robotics Package Verification
 
-<<<<<<< HEAD
-- Backend automated tests: **69 passed**
-- Failed tests: **0**
-- Database connectivity: Verified
-- Redis connectivity and authentication: Verified
-- Backend startup: Verified
-- Frontend-backend integration: Verified
-- Resource and volunteer assignment workflows: Verified
-
----
-=======
 The robotics module has previously undergone the following local checks:
 
 - URDF parsing using `check_urdf`.
@@ -356,7 +312,6 @@ Previously recorded results include:
 - Browser notification delivery: Verified locally.
 
 These are historical verification results. Re-run the relevant tests against the latest repository version before making a new release or claiming current test status.
->>>>>>> origin/main
 
 ## 🔒 Security Implementation
 
@@ -409,21 +364,6 @@ Project Repository: [RescueAI](https://github.com/prarthanamaheshwari1-wq/rescue
 
 ## 📌 Project Status
 
-<<<<<<< HEAD
-**Core development and integration verification completed.**
-
-The major frontend, backend, database, authentication, AI-assisted analysis, disaster intelligence, and resource coordination components have been implemented.
-
-The project has successfully passed its current backend automated tests and the integration checks performed in the local development environment.
-
-**Current status:** Ready for final presentation and deployment preparation.
-
-Production deployment, environment-specific validation, and additional end-to-end testing may be performed before a public release.
-
----
-
-*RescueAI — Technology-Assisted Disaster Response and Coordination.*
-=======
 **Current Status: Core Platform and Robotics Integration Implemented — Further Validation and Release Preparation Ongoing**
 
 The project includes:
@@ -450,4 +390,3 @@ All future project commits and pushes should be made to `main`.
 ---
 
 **RescueAI — Technology-Assisted Disaster Response, Intelligence, Coordination, and Robotics.**
->>>>>>> origin/main
