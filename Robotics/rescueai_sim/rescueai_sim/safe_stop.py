@@ -1,4 +1,5 @@
 import math
+import signal
 import rclpy
 from rclpy._rclpy_pybind11 import RCLError
 from rclpy.executors import ExternalShutdownException
@@ -113,16 +114,38 @@ class SafeStopNode(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = SafeStopNode()
+
+    def _handle_signal(signum, frame):
+        if rclpy.ok():
+            try:
+                rclpy.shutdown()
+            except Exception:
+                pass
+
+    signal.signal(signal.SIGINT, _handle_signal)
+    signal.signal(signal.SIGTERM, _handle_signal)
+
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException, RCLError):
         pass
     finally:
         node.estop_active = False
+        if getattr(node, "override_timer", None) is not None:
+            try:
+                node.override_timer.cancel()
+            except Exception:
+                pass
         node.publish_stop()
-        if rclpy.ok():
+        try:
             node.destroy_node()
-            rclpy.shutdown()
+        except Exception:
+            pass
+        if rclpy.ok():
+            try:
+                rclpy.shutdown()
+            except Exception:
+                pass
 
 
 if __name__ == '__main__':
