@@ -33,7 +33,7 @@ class AutoPatrolNode(Node):
         self.scan_timeout_sec = float(self.get_parameter('scan_timeout_sec').value)
         control_rate_hz = max(1.0, float(self.get_parameter('control_rate_hz').value))
 
-        self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
+        self.cmd_pub = self.create_publisher(Twist, '/cmd_vel_raw', 10)
         self.scan_sub = self.create_subscription(
             LaserScan,
             '/scan',

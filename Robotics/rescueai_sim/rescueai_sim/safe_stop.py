@@ -28,7 +28,7 @@ class SafeStopNode(Node):
         )
         self.cmd_sub = self.create_subscription(
             Twist,
-            '/cmd_vel',
+            '/cmd_vel_raw',
             self.cmd_arbitration_callback,
             10,
         )
@@ -54,21 +54,27 @@ class SafeStopNode(Node):
             self.publish_stop()
 
     def cmd_arbitration_callback(self, msg: Twist):
-        if not self.estop_active:
-            return
         is_nonzero = (
             abs(msg.linear.x) > 1e-4
             or abs(msg.linear.y) > 1e-4
             or abs(msg.angular.z) > 1e-4
         )
-        if is_nonzero:
-            self.publish_stop()
-            now_ns = self.get_clock().now().nanoseconds
-            if now_ns - self.last_override_warn_ns > int(1.0 * 1e9):
-                self.last_override_warn_ns = now_ns
-                self.get_logger().warn(
-                    f'SAFETY PRIORITY: blocked /cmd_vel override (vx={msg.linear.x:.2f}, wz={msg.angular.z:.2f})'
-                )
+        if self.estop_active:
+            if is_nonzero:
+                self.publish_stop()
+                now_ns = self.get_clock().now().nanoseconds
+                if now_ns - self.last_override_warn_ns > int(1.0 * 1e9):
+                    self.last_override_warn_ns = now_ns
+                    self.get_logger().warn(
+                        f'SAFETY PRIORITY: blocked /cmd_vel_raw override (vx={msg.linear.x:.2f}, wz={msg.angular.z:.2f})'
+                    )
+            return
+
+        if rclpy.ok():
+            try:
+                self.cmd_pub.publish(msg)
+            except Exception:
+                pass
 
     def scan_callback(self, msg: LaserScan):
         if not msg.ranges or msg.angle_increment == 0.0:
