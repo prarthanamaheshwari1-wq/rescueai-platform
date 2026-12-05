@@ -57,11 +57,16 @@ def generate_launch_description():
             '/cmd_vel@geometry_msgs/msg/Twist@gz.msgs.Twist',
             '/odom@nav_msgs/msg/Odometry@gz.msgs.Odometry',
             '/tf@tf2_msgs/msg/TFMessage@gz.msgs.Pose_V',
-            '/clock@rosgraph_msgs/msg/Clock@gz.msgs.Clock',
+            '/world/earthquake_rescue_zone/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
             '/scan@sensor_msgs/msg/LaserScan@gz.msgs.LaserScan',
             '/scan/points@sensor_msgs/msg/PointCloud2@gz.msgs.PointCloudPacked',
             '/camera/image_raw@sensor_msgs/msg/Image@gz.msgs.Image',
             '/imu/data@sensor_msgs/msg/Imu@gz.msgs.IMU',
+            '/world/earthquake_rescue_zone/model/rescueai_rover/joint_state@sensor_msgs/msg/JointState[gz.msgs.Model',
+        ],
+        remappings=[
+            ('/world/earthquake_rescue_zone/clock', '/clock'),
+            ('/world/earthquake_rescue_zone/model/rescueai_rover/joint_state', '/joint_states'),
         ],
     )
 

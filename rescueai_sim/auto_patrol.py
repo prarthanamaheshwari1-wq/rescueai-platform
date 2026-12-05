@@ -1,11 +1,23 @@
 import math
+import signal
+import time
+
 import rclpy
-from rclpy._rclpy_pybind11 import RCLError
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
+
+try:
+    from rclpy._rclpy_pybind11 import RCLError
+except ImportError:  # pragma: no cover
+    RCLError = RuntimeError
+
+try:
+    from rclpy.signals import SignalHandlerOptions
+except ImportError:  # older ROS 2 distros
+    SignalHandlerOptions = None
 
 
 class AutoPatrolNode(Node):
@@ -19,6 +31,8 @@ class AutoPatrolNode(Node):
         self.declare_parameter('side_min_angle_deg', 30.0)
         self.declare_parameter('side_max_angle_deg', 95.0)
         self.declare_parameter('front_clear_distance', 0.85)
+        # Must be larger than safe_stop's stop_distance (0.45) so that
+        # this node reacts first and safe_stop stays a last-resort layer.
         self.declare_parameter('emergency_stop_distance', 0.55)
         self.declare_parameter('scan_timeout_sec', 1.0)
         self.declare_parameter('control_rate_hz', 10.0)
@@ -33,7 +47,7 @@ class AutoPatrolNode(Node):
         self.scan_timeout_sec = float(self.get_parameter('scan_timeout_sec').value)
         control_rate_hz = max(1.0, float(self.get_parameter('control_rate_hz').value))
 
-        self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
+        self.cmd_pub = self.create_publisher(Twist, '/cmd_vel_raw', 10)
         self.scan_sub = self.create_subscription(
             LaserScan,
             '/scan',
@@ -44,14 +58,17 @@ class AutoPatrolNode(Node):
         self.latest_front_min = None
         self.latest_left_clear = None
         self.latest_right_clear = None
-        self.last_scan_time = None
+        self.last_scan_time = None      # time.monotonic() of last scan
         self.last_state = None
+        self.turn_dir = None            # +1 left, -1 right, None = not turning
 
         self.timer = self.create_timer(1.0 / control_rate_hz, self.control_loop)
         self.get_logger().info(
-            f'auto_patrol started (clear>={self.front_clear_dist:.2f}m, e-stop<{self.emergency_stop_dist:.2f}m)'
+            f'auto_patrol started (clear>={self.front_clear_dist:.2f}m, '
+            f'e-stop<{self.emergency_stop_dist:.2f}m)'
         )
 
+    # ------------------------------------------------------------------ utils
     def publish_stop(self):
         if rclpy.ok():
             try:
@@ -59,63 +76,37 @@ class AutoPatrolNode(Node):
             except Exception:
                 pass
 
-    def _valid_range(self, r, r_min, r_max):
+    @staticmethod
+    def _clean_range(r, r_min, r_max):
+        """Return a usable distance or None.
+
+        +inf  -> nothing detected within range -> treated as r_max (clear)
+        NaN, -inf, out-of-range -> invalid -> None
+        """
         if r is None:
             return None
         try:
             val = float(r)
         except (TypeError, ValueError):
             return None
-        if not math.isfinite(val):
+        if math.isnan(val):
             return None
+
         lower = r_min if (r_min is not None and math.isfinite(r_min) and r_min > 0.0) else 0.01
         upper = r_max if (r_max is not None and math.isfinite(r_max) and r_max > lower) else 50.0
+
+        if math.isinf(val):
+            return upper if val > 0.0 else None
         if val < lower or val > upper:
             return None
         return val
 
-    def scan_callback(self, msg: LaserScan):
-        if not msg.ranges or msg.angle_increment == 0.0:
-            return
-
-        front_vals = []
-        left_vals = []
-        right_vals = []
-
-        angle = float(msg.angle_min)
-        inc = float(msg.angle_increment)
-
-        for raw_r in msg.ranges:
-            norm_ang = math.atan2(math.sin(angle), math.cos(angle))
-            val = self._valid_range(raw_r, msg.range_min, msg.range_max)
-            if val is not None:
-                if abs(norm_ang) <= self.front_half_rad:
-                    front_vals.append(val)
-                elif self.side_min_rad < norm_ang <= self.side_max_rad:
-                    # Positive angle in ROS REP-103 is to the left (+Z yaw)
-                    left_vals.append(val)
-                elif -self.side_max_rad <= norm_ang < -self.side_min_rad:
-                    # Negative angle in ROS REP-103 is to the right (-Z yaw)
-                    right_vals.append(val)
-            angle += inc
-
-        self.latest_front_min = min(front_vals) if front_vals else None
-        # Use 25th percentile / near-clearance average so single-ray noise doesn't cause erratic spins
-        if left_vals:
-            left_sorted = sorted(left_vals)
-            idx = max(0, len(left_sorted) // 4)
-            self.latest_left_clear = left_sorted[idx]
-        else:
-            self.latest_left_clear = None
-
-        if right_vals:
-            right_sorted = sorted(right_vals)
-            idx = max(0, len(right_sorted) // 4)
-            self.latest_right_clear = right_sorted[idx]
-        else:
-            self.latest_right_clear = None
-
-        self.last_scan_time = self.get_clock().now()
+    @staticmethod
+    def _percentile_25(values):
+        if not values:
+            return None
+        s = sorted(values)
+        return s[len(s) // 4]
 
     def _log_state(self, state_key, message, warn=False):
         if state_key != self.last_state:
@@ -125,22 +116,62 @@ class AutoPatrolNode(Node):
             else:
                 self.get_logger().info(message)
 
+    # --------------------------------------------------------------- callbacks
+    def scan_callback(self, msg: LaserScan):
+        if (not msg.ranges
+                or not math.isfinite(msg.angle_increment)
+                or msg.angle_increment == 0.0):
+            return
+
+        front_vals, left_vals, right_vals = [], [], []
+
+        angle = float(msg.angle_min)
+        inc = float(msg.angle_increment)
+
+        for raw_r in msg.ranges:
+            norm_ang = math.atan2(math.sin(angle), math.cos(angle))
+            val = self._clean_range(raw_r, msg.range_min, msg.range_max)
+            if val is not None:
+                if abs(norm_ang) <= self.front_half_rad:
+                    front_vals.append(val)
+                elif self.side_min_rad < norm_ang <= self.side_max_rad:
+                    # REP-103: positive angle = left (+Z yaw)
+                    left_vals.append(val)
+                elif -self.side_max_rad <= norm_ang < -self.side_min_rad:
+                    # REP-103: negative angle = right (-Z yaw)
+                    right_vals.append(val)
+            angle += inc
+
+        self.latest_front_min = min(front_vals) if front_vals else None
+        # 25th percentile so single-ray noise doesn't cause erratic spins
+        self.latest_left_clear = self._percentile_25(left_vals)
+        self.latest_right_clear = self._percentile_25(right_vals)
+        self.last_scan_time = time.monotonic()
+
+    def _pick_turn_dir(self, left_d, right_d):
+        """Choose a turn direction once and keep it until the path is clear
+        (hysteresis, avoids left/right oscillation)."""
+        if self.turn_dir is None:
+            self.turn_dir = 1 if left_d >= right_d else -1
+        return self.turn_dir
+
     def control_loop(self):
-        # Safety check: if no recent valid scan data is available, stop safely
+        # Safety: no recent scan -> stop
         if self.last_scan_time is None:
             self.publish_stop()
             self._log_state('no_scan', 'Waiting for valid /scan data; holding stop.', warn=True)
             return
 
-        age_sec = (self.get_clock().now() - self.last_scan_time).nanoseconds / 1e9
+        age_sec = time.monotonic() - self.last_scan_time
         if age_sec > self.scan_timeout_sec:
             self.publish_stop()
+            self.turn_dir = None
             self._log_state('stale_scan', f'/scan stale ({age_sec:.2f}s); stopping safely.', warn=True)
             return
 
-        # If front has no valid readings at all, stop cautiously
         if self.latest_front_min is None:
             self.publish_stop()
+            self.turn_dir = None
             self._log_state('no_front', 'No valid front LiDAR rays; stopping safely.', warn=True)
             return
 
@@ -148,32 +179,38 @@ class AutoPatrolNode(Node):
         left_d = self.latest_left_clear if self.latest_left_clear is not None else 0.0
         right_d = self.latest_right_clear if self.latest_right_clear is not None else 0.0
 
-        # 1. Emergency stop when an obstacle is dangerously close
+        # 1. Very close: do NOT drive forward, rotate in place toward the freer side
         if front_d < self.emergency_stop_dist:
-            self.publish_stop()
+            direction = self._pick_turn_dir(left_d, right_d)
+            cmd = Twist()
+            cmd.linear.x = 0.0
+            cmd.angular.z = self.turn_speed * direction
+            self.cmd_pub.publish(cmd)
+            name = 'LEFT' if direction > 0 else 'RIGHT'
             self._log_state(
-                'estop',
-                f'EMERGENCY STOP: front={front_d:.2f}m < {self.emergency_stop_dist:.2f}m (L={left_d:.2f}m, R={right_d:.2f}m)',
+                f'estop_turn_{name}',
+                f'TOO CLOSE: front={front_d:.2f}m < {self.emergency_stop_dist:.2f}m '
+                f'-> rotating {name} in place (L={left_d:.2f}m, R={right_d:.2f}m)',
                 warn=True,
             )
             return
 
-        # 2. Obstacle ahead: compare left vs right clearance and turn smoothly toward safer side
+        # 2. Obstacle ahead: turn toward the safer side, small creep if there is room
         if front_d < self.front_clear_dist:
-            turn_left = left_d >= right_d
+            direction = self._pick_turn_dir(left_d, right_d)
             cmd = Twist()
-            # Gentle forward creep or zero forward speed depending on how close obstacle is
             cmd.linear.x = 0.05 if front_d > (self.emergency_stop_dist + 0.12) else 0.0
-            cmd.angular.z = self.turn_speed if turn_left else -self.turn_speed
+            cmd.angular.z = self.turn_speed * direction
             self.cmd_pub.publish(cmd)
-            direction = 'LEFT' if turn_left else 'RIGHT'
+            name = 'LEFT' if direction > 0 else 'RIGHT'
             self._log_state(
-                f'turn_{direction}',
-                f'Obstacle at {front_d:.2f}m -> turning {direction} (L={left_d:.2f}m vs R={right_d:.2f}m)',
+                f'turn_{name}',
+                f'Obstacle at {front_d:.2f}m -> turning {name} (L={left_d:.2f}m vs R={right_d:.2f}m)',
             )
             return
 
-        # 3. Path is clear: patrol forward
+        # 3. Path clear: patrol forward
+        self.turn_dir = None
         cmd = Twist()
         cmd.linear.x = self.forward_speed
         cmd.angular.z = 0.0
@@ -181,8 +218,20 @@ class AutoPatrolNode(Node):
         self._log_state('patrol_fwd', f'Path clear (front={front_d:.2f}m); patrolling forward.')
 
 
+def _raise_keyboard_interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
 def main(args=None):
-    rclpy.init(args=args)
+    # Let us handle Ctrl-C ourselves so the context is still valid
+    # when we publish the final stop command in `finally`.
+    if SignalHandlerOptions is not None:
+        rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    else:
+        rclpy.init(args=args)
+    signal.signal(signal.SIGINT, _raise_keyboard_interrupt)
+    signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
+
     node = AutoPatrolNode()
     try:
         rclpy.spin(node)
@@ -190,9 +239,15 @@ def main(args=None):
         pass
     finally:
         node.publish_stop()
-        if rclpy.ok():
+        try:
             node.destroy_node()
-            rclpy.shutdown()
+        except Exception:
+            pass
+        if rclpy.ok():
+            try:
+                rclpy.shutdown()
+            except Exception:
+                pass
 
 
 if __name__ == '__main__':
