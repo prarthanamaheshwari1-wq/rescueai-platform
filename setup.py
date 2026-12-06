@@ -30,6 +30,7 @@ setup(
             "safe_stop = rescueai_sim.safe_stop:main",
             "keyboard_control = rescueai_sim.keyboard_control:main",
             "auto_patrol = rescueai_sim.auto_patrol:main",
+            "nav_cmd_mux = rescueai_sim.nav_cmd_mux:main",
         ]
     },
 )
