@@ -31,6 +31,8 @@ setup(
             "keyboard_control = rescueai_sim.keyboard_control:main",
             "auto_patrol = rescueai_sim.auto_patrol:main",
             "nav_cmd_mux = rescueai_sim.nav_cmd_mux:main",
+            "rescue_mission_runner = rescueai_sim.rescue_mission_runner:main",
+            "rescue_ai_decision = rescueai_sim.rescue_ai_decision:main",
         ]
     },
 )
