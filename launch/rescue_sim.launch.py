@@ -12,7 +12,12 @@ def generate_launch_description():
     declare_auto_patrol = DeclareLaunchArgument(
         'auto_patrol',
         default_value='false',
-        description='Launch auto_patrol node (do not run simultaneously with safe_stop on /cmd_vel)',
+        description='Launch auto_patrol node publishing to /cmd_vel_raw',
+    )
+    declare_teleop = DeclareLaunchArgument(
+        'teleop',
+        default_value='true',
+        description='Launch keyboard_control node listening to /keyboard/keypress -> /cmd_vel_raw',
     )
 
     pkg_share = get_package_share_directory('rescueai_sim')
@@ -63,11 +68,27 @@ def generate_launch_description():
             '/camera/image_raw@sensor_msgs/msg/Image@gz.msgs.Image',
             '/imu/data@sensor_msgs/msg/Imu@gz.msgs.IMU',
             '/world/earthquake_rescue_zone/model/rescueai_rover/joint_state@sensor_msgs/msg/JointState[gz.msgs.Model',
+            '/keyboard/keypress@std_msgs/msg/Int32@gz.msgs.Int32',
         ],
         remappings=[
             ('/world/earthquake_rescue_zone/clock', '/clock'),
             ('/world/earthquake_rescue_zone/model/rescueai_rover/joint_state', '/joint_states'),
         ],
+    )
+
+    keyboard_control_node = Node(
+        package='rescueai_sim',
+        executable='keyboard_control',
+        output='screen',
+        parameters=[{'use_sim_time': True}],
+        condition=IfCondition(LaunchConfiguration('teleop')),
+    )
+
+    safe_stop_node = Node(
+        package='rescueai_sim',
+        executable='safe_stop',
+        output='screen',
+        parameters=[{'use_sim_time': True}],
     )
 
     auto_patrol_node = Node(
@@ -80,9 +101,12 @@ def generate_launch_description():
 
     return LaunchDescription([
         declare_auto_patrol,
+        declare_teleop,
         gz_sim,
         robot_state_publisher,
         spawn_robot,
         bridge,
+        keyboard_control_node,
+        safe_stop_node,
         auto_patrol_node,
     ])
