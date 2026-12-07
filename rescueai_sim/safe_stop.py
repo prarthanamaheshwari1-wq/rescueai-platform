@@ -32,8 +32,8 @@ class SafeStopNode(Node):
 
     def __init__(self):
         super().__init__('safe_stop')
-        # Lower than auto_patrol's emergency_stop_distance (0.55) on purpose.
-        self.declare_parameter('stop_distance', 0.45)
+        # Higher than auto_patrol's emergency_stop_distance (0.55) for earlier obstacle stopping.
+        self.declare_parameter('stop_distance', 0.85)
         self.declare_parameter('front_half_angle_deg', 30.0)
         self.declare_parameter('override_rate_hz', 50.0)
         self.declare_parameter('scan_timeout_sec', 1.0)
