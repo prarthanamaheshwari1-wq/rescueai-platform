@@ -30,9 +30,17 @@ class RescueAIDecisionNode(Node):
     def __init__(self) -> None:
         super().__init__("rescue_ai_decision")
 
-        self.declare_parameter("hazard_min_clearance_m", 0.45)
+        self.declare_parameter("hazard_min_clearance_m", 0.85)
+        self.declare_parameter("front_half_angle_deg", 30.0)
         self.declare_parameter("survivor_confidence_threshold", 0.65)
         self.declare_parameter("decision_rate_hz", 2.0)
+        self.declare_parameter("scan_timeout_sec", 1.0)
+
+        self.scan_timeout_sec = max(
+            0.1, float(self.get_parameter("scan_timeout_sec").value)
+        )
+        self.last_scan_time = None
+        self.scan_valid = False
 
         self.hazard_min_clearance_m = float(
             self.get_parameter("hazard_min_clearance_m").value
@@ -66,11 +74,38 @@ class RescueAIDecisionNode(Node):
         )
 
     def _on_scan(self, msg: LaserScan) -> None:
-        valid = [
-            r for r in msg.ranges
-            if math.isfinite(r) and msg.range_min <= r <= msg.range_max
-        ]
-        self.min_range_m = min(valid) if valid else math.inf
+        self.last_scan_time = time.monotonic()
+
+        if (
+            not msg.ranges
+            or not math.isfinite(msg.angle_increment)
+            or msg.angle_increment == 0.0
+        ):
+            self.scan_valid = False
+            self.min_range_m = math.inf
+            return
+
+        half_angle = math.radians(
+            float(self.get_parameter("front_half_angle_deg").value)
+        )
+
+        r_min = msg.range_min if math.isfinite(msg.range_min) and msg.range_min > 0.0 else 0.01
+        r_max = msg.range_max if math.isfinite(msg.range_max) and msg.range_max > r_min else 50.0
+
+        valid_front = []
+        angle = float(msg.angle_min)
+
+        for distance in msg.ranges:
+            if -half_angle <= angle <= half_angle:
+                if math.isinf(distance) and distance > 0:
+                    valid_front.append(r_max)
+                elif math.isfinite(distance) and r_min <= distance <= r_max:
+                    valid_front.append(distance)
+
+            angle += msg.angle_increment
+
+        self.scan_valid = bool(valid_front)
+        self.min_range_m = min(valid_front) if valid_front else math.inf
 
     def _on_odom(self, msg: Odometry) -> None:
         pos = msg.pose.pose.position
@@ -96,7 +131,9 @@ class RescueAIDecisionNode(Node):
             payload = json.loads(msg.data)
             if isinstance(payload, dict):
                 self.mission_state = str(payload.get("state", self.mission_state))
-                self.mission_waypoint = str(payload.get("waypoint", self.mission_waypoint))
+                self.mission_waypoint = str(
+                    payload.get("waypoint_name", payload.get("waypoint", self.mission_waypoint))
+                )
         except json.JSONDecodeError:
             pass
 
@@ -142,6 +179,18 @@ class RescueAIDecisionNode(Node):
         return survivors
 
     def _assess_disaster_hazard(self) -> dict:
+        scan_stale = (
+            self.last_scan_time is None
+            or time.monotonic() - self.last_scan_time > self.scan_timeout_sec
+        )
+
+        if scan_stale or not self.scan_valid:
+            return {
+                "severity": "UNKNOWN",
+                "min_clearance_m": None,
+                "reason": "LiDAR data missing, invalid, or stale",
+            }
+
         clearance = None if not math.isfinite(self.min_range_m) else round(self.min_range_m, 3)
         if clearance is not None and clearance < self.hazard_min_clearance_m:
             severity = "HIGH"
@@ -166,6 +215,10 @@ class RescueAIDecisionNode(Node):
 
         if hazard["severity"] == "HIGH":
             action = "HOLD_HAZARD"
+            target_id = None
+            rationale = hazard["reason"]
+        elif hazard["severity"] == "UNKNOWN":
+            action = "HOLD_SENSOR"
             target_id = None
             rationale = hazard["reason"]
         elif confirmed:

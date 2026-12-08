@@ -60,11 +60,17 @@ class RescueMissionRunner(Node):
         self.key_sub = self.create_subscription(
             Int32, '/keyboard/keypress', self._key_cb, 10
         )
+        self.ai_decision_sub = self.create_subscription(
+            String, '/rescue_ai/decision', self._ai_decision_cb, 10
+        )
         self.nav_client = ActionClient(self, NavigateToPose, '/navigate_to_pose')
 
         self.current_idx = 0
         self.retries_used = 0
         self.paused = False
+        self.ai_hold_active = False
+        self.pause_reason = ""
+        self.cancel_requested = False
         self.completed = False
         self.aborted = False
         self.goal_in_flight = False
@@ -122,14 +128,79 @@ class RescueMissionRunner(Node):
             self.last_status_summary = summary
             self.get_logger().info(summary)
 
+    def _pause_mission(self, reason: str, source: str):
+        if self.completed or self.aborted:
+            return
+
+        if source == "ai":
+            self.ai_hold_active = True
+
+        self.paused = True
+        self.pause_reason = source
+        self._publish_status("PAUSED", reason)
+
+        if not self.cancel_requested:
+            if self.active_goal_handle is not None:
+                self.cancel_requested = True
+                try:
+                    self.active_goal_handle.cancel_goal_async()
+                except Exception as exc:
+                    self.get_logger().error(f"Goal cancellation request failed: {exc}")
+            elif self.goal_in_flight:
+                # Goal request is still being accepted by Nav2.
+                # The response callback will cancel it if accepted.
+                self.cancel_requested = True
+
     def _key_cb(self, msg: Int32):
         code = int(msg.data)
+
         if code in self.MANUAL_OVERRIDE_KEYS and not self.paused and not self.completed:
-            self.paused = True
-            self._publish_status('PAUSED', 'Manual override key received; press P to resume mission')
+            self._pause_mission(
+                "Manual override received; active Nav2 goal cancellation requested",
+                "manual",
+            )
+
         elif code in self.RESUME_MISSION_KEYS and self.paused:
+            if self.ai_hold_active:
+                self._publish_status(
+                    "PAUSED",
+                    "AI safety hold is still active; wait for it to clear, then press P",
+                )
+                return
+
             self.paused = False
-            self._publish_status('RESUMED', 'Resuming mission waypoint sequence')
+            self.pause_reason = ""
+            self._publish_status(
+                "RESUMED",
+                "Operator resumed mission; current waypoint will be preserved",
+            )
+
+    def _ai_decision_cb(self, msg: String):
+        try:
+            payload = json.loads(msg.data)
+            if not isinstance(payload, dict):
+                return
+        except (json.JSONDecodeError, TypeError):
+            self.get_logger().warn("Ignoring malformed AI decision message")
+            return
+
+        decision = str(payload.get("decision", "")).upper()
+        rationale = str(payload.get("rationale", ""))
+
+        if decision in {"HOLD_SENSOR", "HOLD_HAZARD"}:
+            self._pause_mission(
+                f"AI safety hold: {decision}. {rationale}",
+                "ai",
+            )
+            return
+
+        if self.ai_hold_active:
+            self.ai_hold_active = False
+            if self.paused:
+                self._publish_status(
+                    "PAUSED",
+                    "AI hold cleared; operator must press P to resume",
+                )
 
     def _build_goal(self, wp: dict) -> NavigateToPose.Goal:
         goal = NavigateToPose.Goal()
@@ -179,12 +250,21 @@ class RescueMissionRunner(Node):
             return
 
         self.active_goal_handle = goal_handle
+
+        if self.paused or self.cancel_requested:
+            self.cancel_requested = True
+            try:
+                goal_handle.cancel_goal_async()
+            except Exception as exc:
+                self.get_logger().error(f"Could not cancel newly accepted goal: {exc}")
+
         result_future = goal_handle.get_result_async()
         result_future.add_done_callback(self._goal_result_cb)
 
     def _goal_result_cb(self, future):
         self.goal_in_flight = False
         self.active_goal_handle = None
+        self.cancel_requested = False
 
         try:
             wrapped = future.result()
@@ -204,7 +284,16 @@ class RescueMissionRunner(Node):
             )
             self.current_idx += 1
         elif status == GoalStatus.STATUS_CANCELED:
-            self._publish_status('CANCELED', f'Goal canceled at {wp["name"]}')
+            if self.paused:
+                self._publish_status(
+                    "PAUSED",
+                    f"Goal canceled; {wp['name']} preserved. Press P when safe to resume",
+                )
+            else:
+                self._publish_status(
+                    "CANCELED",
+                    f"Goal canceled at {wp['name']}; same waypoint remains selected",
+                )
         else:
             self._handle_goal_failure(f'Goal ended with status={status}, error_code={error_code}')
 

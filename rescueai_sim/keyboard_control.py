@@ -1,3 +1,5 @@
+import time
+
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import Int32
@@ -16,9 +18,13 @@ class KeyboardControl(Node):
 
         self.declare_parameter('linear_speed', 0.16)
         self.declare_parameter('angular_speed', 0.45)
+        self.declare_parameter('command_timeout_sec', 0.0)  # 0.0 = latch mode (no timeout); 0.5 = hold-to-move
 
         self.linear_speed = float(self.get_parameter('linear_speed').value)
         self.angular_speed = float(self.get_parameter('angular_speed').value)
+        self.command_timeout_sec = float(
+            self.get_parameter('command_timeout_sec').value
+        )
 
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel_raw', 10)
         self.key_sub = self.create_subscription(
@@ -30,6 +36,7 @@ class KeyboardControl(Node):
 
         self.current_cmd = Twist()
         self.last_action = 'STOP'
+        self.last_command_time = None
 
         self.timer = self.create_timer(0.05, self.publish_command)
 
@@ -56,6 +63,7 @@ class KeyboardControl(Node):
             action = f'RIGHT (angular.z={cmd.angular.z:.2f})'
         elif key in self.STOP_KEYS:
             self.current_cmd = Twist()
+            self.last_command_time = None
             if self.last_action != 'STOP':
                 self.last_action = 'STOP'
                 self.get_logger().info(f'Key {key} -> STOP')
@@ -64,11 +72,22 @@ class KeyboardControl(Node):
             return
 
         self.current_cmd = cmd
+        self.last_command_time = time.monotonic()
         if action != self.last_action:
             self.last_action = action
             self.get_logger().info(f'Key {key} -> {action}')
 
     def publish_command(self):
+        if (
+            self.command_timeout_sec > 0.0
+            and self.last_command_time is not None
+            and time.monotonic() - self.last_command_time > self.command_timeout_sec
+        ):
+            self.current_cmd = Twist()
+            self.last_command_time = None
+            self.last_action = 'STOP'
+            self.get_logger().warn('Command timeout -> automatic STOP')
+
         self.cmd_pub.publish(self.current_cmd)
 
 
