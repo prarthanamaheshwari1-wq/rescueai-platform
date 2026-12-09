@@ -36,7 +36,7 @@ class SafeStopNode(Node):
         self.declare_parameter('stop_distance', 0.85)
         self.declare_parameter('front_half_angle_deg', 30.0)
         self.declare_parameter('override_rate_hz', 50.0)
-        self.declare_parameter('scan_timeout_sec', 1.0)
+        self.declare_parameter('scan_timeout_sec', 3.0)
         self.declare_parameter('cmd_timeout_sec', 0.5)
         self.declare_parameter('allow_rotate_in_place', True)
 

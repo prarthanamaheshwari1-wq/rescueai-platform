@@ -34,7 +34,7 @@ class RescueAIDecisionNode(Node):
         self.declare_parameter("front_half_angle_deg", 30.0)
         self.declare_parameter("survivor_confidence_threshold", 0.65)
         self.declare_parameter("decision_rate_hz", 2.0)
-        self.declare_parameter("scan_timeout_sec", 1.0)
+        self.declare_parameter("scan_timeout_sec", 3.0)
 
         self.scan_timeout_sec = max(
             0.1, float(self.get_parameter("scan_timeout_sec").value)
