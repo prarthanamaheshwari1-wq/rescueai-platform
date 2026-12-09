@@ -6,19 +6,25 @@
   <description>TODO: Package description</description>
   <maintainer email="prarthana@todo.todo">prarthana</maintainer>
   <license>TODO: License declaration</license>
-
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
   <depend>geometry_msgs</depend>
   <depend>sensor_msgs</depend>
   <depend>ros_gz_bridge</depend>
   <depend>ros_gz_sim</depend>
-
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
   <test_depend>python3-pytest</test_depend>
-
+  <depend>nav_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>action_msgs</depend>
+  <depend>lifecycle_msgs</depend>
+  <depend>launch</depend>
+  <depend>launch_ros</depend>
+  <depend>ament_index_python</depend>
+  <depend>tf2_msgs</depend>
+  <depend>rosgraph_msgs</depend>
   <export>
     <build_type>ament_python</build_type>
   </export>

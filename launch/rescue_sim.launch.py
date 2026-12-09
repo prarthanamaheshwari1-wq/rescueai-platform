@@ -81,6 +81,9 @@ def generate_launch_description():
         executable='keyboard_control',
         output='screen',
         parameters=[{'use_sim_time': True}],
+        remappings=[
+            ('/cmd_vel_raw', '/cmd_vel_manual'),
+        ],
         condition=IfCondition(LaunchConfiguration('teleop')),
     )
 

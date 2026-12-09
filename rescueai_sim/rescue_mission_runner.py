@@ -13,6 +13,7 @@ from rclpy.node import Node
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import NavigateToPose
+from lifecycle_msgs.srv import GetState
 from std_msgs.msg import Int32, String
 
 try:
@@ -28,7 +29,7 @@ except ImportError:  # older ROS 2 distros
 
 DEFAULT_WAYPOINTS_JSON = json.dumps([
     {"name": "WP1_Staging", "x": 1.2, "y": 0.0, "yaw_deg": 0.0},
-    {"name": "WP2_Sector_North", "x": 0.0, "y": 2.0, "yaw_deg": 90.0},
+    {"name": "WP2_Sector_North", "x": -0.38, "y": 2.20, "yaw_deg": 90.0},
     {"name": "WP3_Return_Base", "x": 0.0, "y": 0.0, "yaw_deg": 0.0},
 ])
 
@@ -77,6 +78,12 @@ class RescueMissionRunner(Node):
         self.active_goal_handle = None
         self.dwell_until_mono = 0.0
         self.server_ready_logged = False
+        self.bt_navigator_active = False
+        self.bt_wait_logged = False
+        self.bt_state_request_in_flight = False
+        self.bt_state_client = self.create_client(
+            GetState, '/bt_navigator/get_state'
+        )
         self.last_status_summary = None
 
         self.timer = self.create_timer(0.25, self._tick)
@@ -218,6 +225,24 @@ class RescueMissionRunner(Node):
         goal.pose.pose.orientation.w = qw
         return goal
 
+    def _bt_navigator_state_cb(self, future):
+        self.bt_state_request_in_flight = False
+
+        try:
+            response = future.result()
+        except Exception as exc:
+            self.get_logger().warn(
+                f'Could not read /bt_navigator lifecycle state: {exc}'
+            )
+            return
+
+        if int(response.current_state.id) == 3:
+            self.bt_navigator_active = True
+            self._publish_status(
+                'NAV2_READY',
+                '/bt_navigator is ACTIVE; mission can start',
+            )
+
     def _send_current_waypoint(self):
         if self.goal_in_flight or self.current_idx >= len(self.waypoints):
             return
@@ -327,10 +352,30 @@ class RescueMissionRunner(Node):
             self._publish_status('MISSION_COMPLETE', f'All {len(self.waypoints)} waypoints completed')
             return
 
+        if not self.bt_navigator_active:
+            if not self.bt_wait_logged:
+                self.bt_wait_logged = True
+                self._publish_status(
+                    'WAITING_NAV2',
+                    'Waiting for /bt_navigator lifecycle state ACTIVE...',
+                )
+
+            if (
+                self.bt_state_client.service_is_ready()
+                and not self.bt_state_request_in_flight
+            ):
+                state_future = self.bt_state_client.call_async(GetState.Request())
+                self.bt_state_request_in_flight = True
+                state_future.add_done_callback(self._bt_navigator_state_cb)
+            return
+
         if not self.nav_client.server_is_ready():
             if not self.server_ready_logged:
                 self.server_ready_logged = True
-                self._publish_status('WAITING_NAV2', 'Waiting for /navigate_to_pose action server...')
+                self._publish_status(
+                    'WAITING_NAV2',
+                    'Waiting for /navigate_to_pose action server...',
+                )
             return
 
         self._send_current_waypoint()
