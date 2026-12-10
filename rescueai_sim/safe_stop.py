@@ -41,6 +41,7 @@ class SafeStopNode(Node):
         self.declare_parameter('allow_rotate_in_place', True)
 
         self.stop_distance = float(self.get_parameter('stop_distance').value)
+        self.recovery_distance = max(self.stop_distance + 0.15, 1.0)
         self.front_half_rad = math.radians(float(self.get_parameter('front_half_angle_deg').value))
         override_rate_hz = max(10.0, float(self.get_parameter('override_rate_hz').value))
         self.scan_timeout_sec = max(0.1, float(self.get_parameter('scan_timeout_sec').value))
@@ -161,23 +162,35 @@ class SafeStopNode(Node):
             self.front_obstacle = False
             self.publish_stop()
             self._log_state('no_front', 'NO VALID FRONT LIDAR READINGS: stopping rover', 'error')
+
         elif min_front < self.stop_distance:
             self.front_scan_valid = True
             self.front_obstacle = True
             self._log_state(
                 'obstacle',
-                f'OBSTACLE STOP: front min={min_front:.3f} m; forward blocked, reverse/rotate allowed',
+                f'OBSTACLE STOP: front min={min_front:.3f} m; '
+                'forward blocked, reverse/rotate allowed',
                 'warn',
             )
-        else:
+
+        elif min_front >= self.recovery_distance:
             self.front_scan_valid = True
             self.front_obstacle = False
             self._log_state(
                 'clear',
-                f'Path clear ({min_front:.3f} m >= {self.stop_distance:.2f} m)',
+                f'Path recovered ({min_front:.3f} m >= '
+                f'{self.recovery_distance:.2f} m)',
                 'info',
             )
 
+        else:
+            self.front_scan_valid = True
+            self._log_state(
+                'recovery_wait',
+                f'Waiting for recovery clearance: {min_front:.3f} m '
+                f'(need {self.recovery_distance:.2f} m)',
+                'warn',
+            )
 
 def _raise_keyboard_interrupt(signum, frame):
     raise KeyboardInterrupt
