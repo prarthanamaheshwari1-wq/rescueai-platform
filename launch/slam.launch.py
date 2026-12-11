@@ -10,19 +10,11 @@ def generate_launch_description():
     pkg_share = get_package_share_directory('rescueai_sim')
     slam_share = get_package_share_directory('slam_toolbox')
 
-    params_file = os.path.join(
-        pkg_share,
-        'config',
-        'slam_params.yaml'
-    )
+    params_file = os.path.join(pkg_share, 'config', 'slam_params.yaml')
 
     slam_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(
-                slam_share,
-                'launch',
-                'online_async_launch.py'
-            )
+            os.path.join(slam_share, 'launch', 'online_async_launch.py')
         ),
         launch_arguments={
             'use_sim_time': 'true',
@@ -30,6 +22,8 @@ def generate_launch_description():
         }.items(),
     )
 
-    return LaunchDescription([
-        slam_launch,
-    ])
+    return LaunchDescription(
+        [
+            slam_launch,
+        ]
+    )

@@ -3,12 +3,11 @@ import math
 import time
 import unittest
 
-import rclpy
 from action_msgs.msg import GoalStatus
-from std_msgs.msg import Int32, String
-
+import rclpy
 from rescueai_sim.rescue_ai_decision import validate_survivor_detection
 from rescueai_sim.rescue_mission_runner import RescueMissionRunner
+from std_msgs.msg import Int32, String
 
 
 class _FakeGoalHandle:
@@ -34,9 +33,9 @@ class _FakeCancelResponse:
 
 
 class _FakeGoalResult:
-    def __init__(self, status, error_code=0, error_msg=""):
+    def __init__(self, status, error_code=0, error_msg=''):
         self.status = status
-        self.result = type("R", (), {"error_code": error_code, "error_msg": error_msg})()
+        self.result = type('R', (), {'error_code': error_code, 'error_msg': error_msg})()
 
 
 class _FakeFuture:
@@ -73,12 +72,14 @@ class _FakeNavActionClient:
         self._counter += 1
         handle = _FakeGoalHandle(self._counter, accepted=True)
         fut = _FakeFuture()
-        self.sent_goals.append({
-            "id": self._counter,
-            "goal": goal_msg,
-            "handle": handle,
-            "future": fut,
-        })
+        self.sent_goals.append(
+            {
+                'id': self._counter,
+                'goal': goal_msg,
+                'handle': handle,
+                'future': fut,
+            }
+        )
         return fut
 
 
@@ -110,15 +111,17 @@ class TestAIMissionIntegration(unittest.TestCase):
     def tearDown(self):
         self.runner.destroy_node()
 
-    def _valid_item(self, sid="survivor_1", x=1.5, y=-0.75, conf=0.9, identified=True, frame="map", age=0.1):
+    def _valid_item(
+        self, sid='survivor_1', x=1.5, y=-0.75, conf=0.9, identified=True, frame='map', age=0.1
+    ):
         return {
-            "id": sid,
-            "confidence": conf,
-            "identified": identified,
-            "x": x,
-            "y": y,
-            "frame_id": frame,
-            "age_sec": age,
+            'id': sid,
+            'confidence': conf,
+            'identified': identified,
+            'x': x,
+            'y': y,
+            'frame_id': frame,
+            'age_sec': age,
         }
 
     def test_detection_validation_cases(self):
@@ -128,10 +131,16 @@ class TestAIMissionIntegration(unittest.TestCase):
             self._valid_item(), confidence_threshold=0.65, now_mono=now
         )
         self.assertTrue(ok)
-        self.assertEqual(norm["id"], "survivor_1")
+        self.assertEqual(norm['id'], 'survivor_1')
 
         ok, _, _ = validate_survivor_detection(
-            {"id": "survivor_1", "confidence": 0.9, "identified": True, "x": 1.0, "frame_id": "map"},
+            {
+                'id': 'survivor_1',
+                'confidence': 0.9,
+                'identified': True,
+                'x': 1.0,
+                'frame_id': 'map',
+            },
             confidence_threshold=0.65,
             now_mono=now,
         )
@@ -154,7 +163,7 @@ class TestAIMissionIntegration(unittest.TestCase):
         self.assertFalse(ok)
 
         ok, _, _ = validate_survivor_detection(
-            self._valid_item(sid="SURV-99"), confidence_threshold=0.65, now_mono=now
+            self._valid_item(sid='SURV-99'), confidence_threshold=0.65, now_mono=now
         )
         self.assertFalse(ok)
 
@@ -164,7 +173,7 @@ class TestAIMissionIntegration(unittest.TestCase):
         self.assertFalse(ok)
 
         ok, _, _ = validate_survivor_detection(
-            self._valid_item(frame="gazebo_world"), confidence_threshold=0.65, now_mono=now
+            self._valid_item(frame='gazebo_world'), confidence_threshold=0.65, now_mono=now
         )
         self.assertFalse(ok)
 
@@ -174,54 +183,60 @@ class TestAIMissionIntegration(unittest.TestCase):
         self.assertEqual(len(self.fake_nav.sent_goals), 1)
 
         decision_msg = String()
-        decision_msg.data = json.dumps({
-            "decision": "PRIORITIZE_SURVIVOR",
-            "target_survivor_id": "survivor_1",
-            "target_survivor": self._valid_item("survivor_1", 2.1, 1.4),
-        })
+        decision_msg.data = json.dumps(
+            {
+                'decision': 'PRIORITIZE_SURVIVOR',
+                'target_survivor_id': 'survivor_1',
+                'target_survivor': self._valid_item('survivor_1', 2.1, 1.4),
+            }
+        )
         self.runner._ai_decision_cb(decision_msg)
         self.runner._ai_decision_cb(decision_msg)
 
         wp_goal = self.fake_nav.sent_goals[0]
-        wp_goal["future"].set_result(wp_goal["handle"])
-        wp_goal["handle"].get_result_async().set_result(_FakeGoalResult(GoalStatus.STATUS_CANCELED, 0))
+        wp_goal['future'].set_result(wp_goal['handle'])
+        wp_goal['handle'].get_result_async().set_result(
+            _FakeGoalResult(GoalStatus.STATUS_CANCELED, 0)
+        )
         self.runner._tick()
 
         surv_goal = self.fake_nav.sent_goals[-1]
-        surv_goal["future"].set_result(surv_goal["handle"])
-        result_fut = surv_goal["handle"].get_result_async()
+        surv_goal['future'].set_result(surv_goal['handle'])
+        result_fut = surv_goal['handle'].get_result_async()
         result_fut.set_result(_FakeGoalResult(GoalStatus.STATUS_SUCCEEDED, 0))
 
         self.assertEqual(self.runner.current_idx, 0)
         self.assertTrue(self.runner.returning_to_waypoint)
-        self.assertIn("survivor_1", self.runner.visited_survivor_ids)
+        self.assertIn('survivor_1', self.runner.visited_survivor_ids)
 
     def test_invalid_survivor_generates_no_goal(self):
         decision_msg = String()
-        decision_msg.data = json.dumps({
-            "decision": "PRIORITIZE_SURVIVOR",
-            "target_survivor_id": "survivor_1",
-            "target_survivor": self._valid_item("survivor_1", math.nan, 1.0),
-        })
+        decision_msg.data = json.dumps(
+            {
+                'decision': 'PRIORITIZE_SURVIVOR',
+                'target_survivor_id': 'survivor_1',
+                'target_survivor': self._valid_item('survivor_1', math.nan, 1.0),
+            }
+        )
         self.runner._ai_decision_cb(decision_msg)
         self.assertEqual(len(self.fake_nav.sent_goals), 0)
         self.assertIsNone(self.runner.active_survivor_goal)
 
     def test_ai_hold_cancels_survivor_goal_and_requires_operator_p(self):
-        self.runner.active_survivor_goal = self._valid_item("survivor_2", 1.0, 1.0)
+        self.runner.active_survivor_goal = self._valid_item('survivor_2', 1.0, 1.0)
         self.runner._send_survivor_goal(self.runner.active_survivor_goal)
         surv_goal = self.fake_nav.sent_goals[-1]
-        surv_goal["future"].set_result(surv_goal["handle"])
+        surv_goal['future'].set_result(surv_goal['handle'])
 
         hold_msg = String()
-        hold_msg.data = json.dumps({"decision": "HOLD_HAZARD", "rationale": "obstacle"})
+        hold_msg.data = json.dumps({'decision': 'HOLD_HAZARD', 'rationale': 'obstacle'})
         self.runner._ai_decision_cb(hold_msg)
         self.assertTrue(self.runner.paused)
         self.assertTrue(self.runner.ai_hold_active)
-        self.assertTrue(surv_goal["handle"].cancel_called)
+        self.assertTrue(surv_goal['handle'].cancel_called)
 
         clear_msg = String()
-        clear_msg.data = json.dumps({"decision": "CONTINUE_MISSION", "rationale": "clear"})
+        clear_msg.data = json.dumps({'decision': 'CONTINUE_MISSION', 'rationale': 'clear'})
         self.runner._ai_decision_cb(clear_msg)
         self.assertTrue(self.runner.paused)
         self.assertFalse(self.runner.ai_hold_active)
@@ -236,7 +251,7 @@ class TestAIMissionIntegration(unittest.TestCase):
         key_j.data = 106
         self.runner._key_cb(key_j)
         self.assertTrue(self.runner.paused)
-        self.assertEqual(self.runner.pause_reason, "manual")
+        self.assertEqual(self.runner.pause_reason, 'manual')
 
         key_p = Int32()
         key_p.data = 112
@@ -246,8 +261,8 @@ class TestAIMissionIntegration(unittest.TestCase):
         self.runner.current_idx = len(self.runner.waypoints)
         self.runner._tick()
         self.assertTrue(self.runner.completed)
-        self.assertEqual(self.published_status[-1]["state"], "MISSION_COMPLETE")
+        self.assertEqual(self.published_status[-1]['state'], 'MISSION_COMPLETE')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

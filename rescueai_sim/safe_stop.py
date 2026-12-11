@@ -2,12 +2,12 @@ import math
 import signal
 import time
 
+from geometry_msgs.msg import Twist
 import rclpy
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
 
 try:
@@ -22,7 +22,8 @@ except ImportError:  # older ROS 2 distros
 
 
 class SafeStopNode(Node):
-    """Last-resort safety gate: /cmd_vel_raw -> /cmd_vel.
+    """
+    Last-resort safety gate: /cmd_vel_raw -> /cmd_vel.
 
     - Scan stale/invalid        -> publish zero
     - Obstacle in front zone    -> block forward motion (reverse / rotate in place allowed)
@@ -50,15 +51,15 @@ class SafeStopNode(Node):
 
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.scan_sub = self.create_subscription(
-            LaserScan, '/scan', self.scan_callback, qos_profile_sensor_data)
-        self.cmd_sub = self.create_subscription(
-            Twist, '/cmd_vel_raw', self.cmd_callback, 10)
+            LaserScan, '/scan', self.scan_callback, qos_profile_sensor_data
+        )
+        self.cmd_sub = self.create_subscription(Twist, '/cmd_vel_raw', self.cmd_callback, 10)
 
         self.front_obstacle = False
         self.front_scan_valid = False
-        self.last_scan_time = None      # time.monotonic()
+        self.last_scan_time = None  # time.monotonic()
         self.latest_cmd = Twist()
-        self.last_cmd_time = None       # time.monotonic()
+        self.last_cmd_time = None  # time.monotonic()
         self.last_state = None
 
         self.override_timer = self.create_timer(
@@ -93,12 +94,16 @@ class SafeStopNode(Node):
             self.get_logger().info(message)
 
     def _scan_stale(self):
-        return (self.last_scan_time is None
-                or time.monotonic() - self.last_scan_time > self.scan_timeout_sec)
+        return (
+            self.last_scan_time is None
+            or time.monotonic() - self.last_scan_time > self.scan_timeout_sec
+        )
 
     def _cmd_stale(self):
-        return (self.last_cmd_time is None
-                or time.monotonic() - self.last_cmd_time > self.cmd_timeout_sec)
+        return (
+            self.last_cmd_time is None
+            or time.monotonic() - self.last_cmd_time > self.cmd_timeout_sec
+        )
 
     # -------------------------------------------------------------- callbacks
     def cmd_callback(self, msg: Twist):
@@ -132,9 +137,7 @@ class SafeStopNode(Node):
             self.cmd_pub.publish(cmd)
 
     def scan_callback(self, msg: LaserScan):
-        if (not msg.ranges
-                or not math.isfinite(msg.angle_increment)
-                or msg.angle_increment == 0.0):
+        if not msg.ranges or not math.isfinite(msg.angle_increment) or msg.angle_increment == 0.0:
             return
 
         self.last_scan_time = time.monotonic()
@@ -148,11 +151,11 @@ class SafeStopNode(Node):
             norm_ang = math.atan2(math.sin(angle), math.cos(angle))
             if abs(norm_ang) <= self.front_half_rad:
                 if math.isinf(r) and r > 0.0:
-                    reading = r_max              # nothing detected -> clear
+                    reading = r_max  # nothing detected -> clear
                 elif math.isfinite(r) and r_min <= r <= r_max:
                     reading = r
                 else:
-                    reading = None               # NaN / -inf / out of range
+                    reading = None  # NaN / -inf / out of range
                 if reading is not None and (min_front is None or reading < min_front):
                     min_front = reading
             angle += inc
@@ -178,8 +181,7 @@ class SafeStopNode(Node):
             self.front_obstacle = False
             self._log_state(
                 'clear',
-                f'Path recovered ({min_front:.3f} m >= '
-                f'{self.recovery_distance:.2f} m)',
+                f'Path recovered ({min_front:.3f} m >= {self.recovery_distance:.2f} m)',
                 'info',
             )
 
@@ -191,6 +193,7 @@ class SafeStopNode(Node):
                 f'(need {self.recovery_distance:.2f} m)',
                 'warn',
             )
+
 
 def _raise_keyboard_interrupt(signum, frame):
     raise KeyboardInterrupt
@@ -215,7 +218,7 @@ def main(args=None):
             node.override_timer.cancel()
         except Exception:
             pass
-        node.publish_stop()      # context is still valid here
+        node.publish_stop()  # context is still valid here
         try:
             node.destroy_node()
         except Exception:

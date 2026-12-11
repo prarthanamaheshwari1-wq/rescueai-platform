@@ -4,15 +4,15 @@ import math
 import signal
 import time
 
+from action_msgs.msg import GoalStatus
+from geometry_msgs.msg import PoseStamped
+from lifecycle_msgs.srv import GetState
+from nav2_msgs.action import NavigateToPose
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from action_msgs.msg import GoalStatus
-from geometry_msgs.msg import PoseStamped
-from nav2_msgs.action import NavigateToPose
-from lifecycle_msgs.srv import GetState
 from std_msgs.msg import Int32, String
 
 try:
@@ -26,17 +26,19 @@ except ImportError:  # older ROS 2 distros
     SignalHandlerOptions = None
 
 
-DEFAULT_WAYPOINTS_JSON = json.dumps([
-    {"name": "WP1_Staging", "x": 1.2, "y": 0.0, "yaw_deg": 0.0},
-    {"name": "WP2_Sector_North", "x": -0.38, "y": 2.20, "yaw_deg": 90.0},
-    {"name": "WP3_Return_Base", "x": 0.0, "y": 0.0, "yaw_deg": 0.0},
-])
+DEFAULT_WAYPOINTS_JSON = json.dumps(
+    [
+        {'name': 'WP1_Staging', 'x': 1.2, 'y': 0.0, 'yaw_deg': 0.0},
+        {'name': 'WP2_Sector_North', 'x': -0.38, 'y': 2.20, 'yaw_deg': 90.0},
+        {'name': 'WP3_Return_Base', 'x': 0.0, 'y': 0.0, 'yaw_deg': 0.0},
+    ]
+)
 
-ALLOWED_SURVIVOR_IDS = {"survivor_1", "survivor_2", "survivor_3"}
-CANCEL_RESEND_SEC = 1.0      # resend a cancel if the goal is still active
+ALLOWED_SURVIVOR_IDS = {'survivor_1', 'survivor_2', 'survivor_3'}
+CANCEL_RESEND_SEC = 1.0  # resend a cancel if the goal is still active
 STATE_REQUEST_TIMEOUT = 3.0  # abandon a lost lifecycle query
-REPORT_PERIOD_SEC = 5.0      # how often to explain why nothing is happening
-STALL_SEC = 10.0             # warn if the pose does not change for this long
+REPORT_PERIOD_SEC = 5.0  # how often to explain why nothing is happening
+STALL_SEC = 10.0  # warn if the pose does not change for this long
 
 
 class RescueMissionRunner(Node):
@@ -73,9 +75,7 @@ class RescueMissionRunner(Node):
         self.waypoints = self._parse_waypoints(raw_json)
 
         self.status_pub = self.create_publisher(String, '/rescue_mission/status', 10)
-        self.key_sub = self.create_subscription(
-            Int32, '/keyboard/keypress', self._key_cb, 10
-        )
+        self.key_sub = self.create_subscription(Int32, '/keyboard/keypress', self._key_cb, 10)
         self.ai_decision_sub = self.create_subscription(
             String, '/rescue_ai/decision', self._ai_decision_cb, 10
         )
@@ -85,7 +85,7 @@ class RescueMissionRunner(Node):
         self.retries_used = 0
         self.paused = False
         self.ai_hold_active = False
-        self.pause_reason = ""
+        self.pause_reason = ''
         self.cancel_requested = False
         self.cancel_sent_mono = 0.0
         self.completed = False
@@ -97,9 +97,7 @@ class RescueMissionRunner(Node):
         self.bt_navigator_active = False
         self.bt_state_future = None
         self.bt_state_sent_mono = 0.0
-        self.bt_state_client = self.create_client(
-            GetState, '/bt_navigator/get_state'
-        )
+        self.bt_state_client = self.create_client(GetState, '/bt_navigator/get_state')
         self.last_status_summary = None
         self.last_report_mono = time.monotonic()
         self.last_pose = None
@@ -131,12 +129,14 @@ class RescueMissionRunner(Node):
                 raise ValueError('waypoints_json must be a non-empty list')
             clean = []
             for idx, item in enumerate(parsed):
-                clean.append({
-                    'name': str(item.get('name', f'WP{idx + 1}')),
-                    'x': float(item['x']),
-                    'y': float(item['y']),
-                    'yaw_deg': float(item.get('yaw_deg', 0.0)),
-                })
+                clean.append(
+                    {
+                        'name': str(item.get('name', f'WP{idx + 1}')),
+                        'x': float(item['x']),
+                        'y': float(item['y']),
+                        'yaw_deg': float(item.get('yaw_deg', 0.0)),
+                    }
+                )
             return clean
         except Exception as exc:
             raise ValueError(f'Invalid waypoints_json parameter: {exc}') from exc
@@ -175,9 +175,7 @@ class RescueMissionRunner(Node):
     def _publish_status(self, state: str, detail: str, phase: str | None = None):
         total = len(self.waypoints)
         wp = self.waypoints[self.current_idx] if self.current_idx < total else None
-        active_surv_id = (
-            self.active_survivor_goal['id'] if self.active_survivor_goal else None
-        )
+        active_surv_id = self.active_survivor_goal['id'] if self.active_survivor_goal else None
         computed_phase = phase or self._compute_phase(state)
         self.current_phase = computed_phase
 
@@ -290,7 +288,11 @@ class RescueMissionRunner(Node):
             survivors = payload.get('survivors')
             if isinstance(survivors, list):
                 for item in survivors:
-                    if isinstance(item, dict) and item.get('id') == target_id and item.get('identified') is True:
+                    if (
+                        isinstance(item, dict)
+                        and item.get('id') == target_id
+                        and item.get('identified') is True
+                    ):
                         det = item
                         break
 
@@ -309,7 +311,11 @@ class RescueMissionRunner(Node):
         except (TypeError, ValueError):
             return False, None, f'invalid confidence for {sid}'
         if not math.isfinite(conf) or conf < self.survivor_confidence_threshold:
-            return False, None, f'confidence {conf} below threshold {self.survivor_confidence_threshold}'
+            return (
+                False,
+                None,
+                f'confidence {conf} below threshold {self.survivor_confidence_threshold}',
+            )
 
         if 'x' not in det or 'y' not in det or det['x'] is None or det['y'] is None:
             return False, None, f'missing coordinates for {sid}'
@@ -342,14 +348,18 @@ class RescueMissionRunner(Node):
             except (TypeError, ValueError):
                 pass
 
-        return True, {
-            'id': sid,
-            'x': x_val,
-            'y': y_val,
-            'yaw_deg': yaw_deg,
-            'frame_id': frame_id,
-            'confidence': conf,
-        }, 'valid'
+        return (
+            True,
+            {
+                'id': sid,
+                'x': x_val,
+                'y': y_val,
+                'yaw_deg': yaw_deg,
+                'frame_id': frame_id,
+                'confidence': conf,
+            },
+            'valid',
+        )
 
     def _handle_prioritize_survivor(self, payload: dict):
         self._publish_status(
@@ -450,7 +460,14 @@ class RescueMissionRunner(Node):
 
         if decision == 'SCAN_SECTOR':
             self.scan_sector_active = True
-            if not self.paused and not self.aborted and not self.goal_in_flight:
+            if (
+                not self.paused
+                and not self.aborted
+                and not self.completed
+                and not self.goal_in_flight
+                and self.active_survivor_goal is None
+                and self.current_idx < len(self.waypoints)
+            ):
                 self._publish_status(
                     'SCANNING_SECTOR',
                     rationale or 'Scanning sector safely in place (no velocity override)',
@@ -484,9 +501,7 @@ class RescueMissionRunner(Node):
         try:
             response = future.result()
         except Exception as exc:
-            self.get_logger().warn(
-                f'Could not read /bt_navigator lifecycle state: {exc}'
-            )
+            self.get_logger().warn(f'Could not read /bt_navigator lifecycle state: {exc}')
             return
 
         if int(response.current_state.id) == 3:
@@ -516,13 +531,17 @@ class RescueMissionRunner(Node):
         self.last_pose = None
         self.distance_remaining = None
         self.last_motion_mono = time.monotonic()
-        goal_msg = self._build_goal_from_coords(target['x'], target['y'], float(target.get('yaw_deg') or 0.0))
+        goal_msg = self._build_goal_from_coords(
+            target['x'], target['y'], float(target.get('yaw_deg') or 0.0)
+        )
         self._publish_status(
             'SURVIVOR_NAVIGATING',
             f'Navigating to {target["id"]} ({target["x"]:.2f}, {target["y"]:.2f})',
             phase='SURVIVOR_NAVIGATION',
         )
-        send_future = self.nav_client.send_goal_async(goal_msg, feedback_callback=self._feedback_cb)
+        send_future = self.nav_client.send_goal_async(
+            goal_msg, feedback_callback=self._feedback_cb
+        )
         send_future.add_done_callback(self._goal_response_cb)
 
     def _send_current_waypoint(self):
@@ -537,13 +556,17 @@ class RescueMissionRunner(Node):
         self.last_motion_mono = time.monotonic()
         goal_msg = self._build_goal(wp)
         state_name = 'RETURNING_TO_WAYPOINT' if self.returning_to_waypoint else 'NAVIGATING'
-        phase_name = 'RETURNING_TO_WAYPOINT' if self.returning_to_waypoint else 'NORMAL_WAYPOINT_NAVIGATION'
+        phase_name = (
+            'RETURNING_TO_WAYPOINT' if self.returning_to_waypoint else 'NORMAL_WAYPOINT_NAVIGATION'
+        )
         self._publish_status(
             state_name,
             f'Sending goal ({wp["x"]:.2f}, {wp["y"]:.2f}, yaw={wp["yaw_deg"]:.1f} deg)',
             phase=phase_name,
         )
-        send_future = self.nav_client.send_goal_async(goal_msg, feedback_callback=self._feedback_cb)
+        send_future = self.nav_client.send_goal_async(
+            goal_msg, feedback_callback=self._feedback_cb
+        )
         send_future.add_done_callback(self._goal_response_cb)
 
     def _feedback_cb(self, feedback_msg):
@@ -580,7 +603,9 @@ class RescueMissionRunner(Node):
             kind = self.active_goal_kind
             self.active_goal_kind = None
             if kind == 'survivor':
-                self._handle_survivor_goal_failure('NavigateToPose survivor goal rejected by server')
+                self._handle_survivor_goal_failure(
+                    'NavigateToPose survivor goal rejected by server'
+                )
             else:
                 self._handle_goal_failure('NavigateToPose goal rejected by server')
             return
@@ -592,11 +617,15 @@ class RescueMissionRunner(Node):
         if self.paused or self.cancel_requested:
             self._request_cancel()
         else:
-            state_name = 'SURVIVOR_NAVIGATING' if self.active_goal_kind == 'survivor' else 'NAVIGATING'
+            state_name = (
+                'SURVIVOR_NAVIGATING' if self.active_goal_kind == 'survivor' else 'NAVIGATING'
+            )
             self._publish_status(state_name, 'Goal ACCEPTED by Nav2; waiting for result')
 
     def _restore_saved_waypoint_after_survivor(self, sid: str):
-        restored_idx = self.saved_waypoint_idx if self.saved_waypoint_idx is not None else self.current_idx
+        restored_idx = (
+            self.saved_waypoint_idx if self.saved_waypoint_idx is not None else self.current_idx
+        )
         self.current_idx = restored_idx
         self.saved_waypoint_idx = None
         self.saved_completed = False
@@ -618,7 +647,9 @@ class RescueMissionRunner(Node):
             self.saved_completed = False
         self.returning_to_waypoint = True
         if self.paused or self.ai_hold_active:
-            self._publish_status('PAUSED', f'Survivor {sid} goal stopped: {reason}; waypoint preserved')
+            self._publish_status(
+                'PAUSED', f'Survivor {sid} goal stopped: {reason}; waypoint preserved'
+            )
             return
         self._publish_status(
             'SURVIVOR_GOAL_FAILED',
@@ -679,10 +710,16 @@ class RescueMissionRunner(Node):
             self.returning_to_waypoint = False
             self._publish_status(
                 'WAYPOINT_REACHED',
-                f'Reached {wp["name"]} ({wp["x"]:.2f}, {wp["y"]:.2f}); dwelling {self.dwell_sec:.1f}s',
+                f'Reached {wp["name"]} ({wp["x"]:.2f}, {wp["y"]:.2f}); '
+                f'dwelling {self.dwell_sec:.1f}s',
             )
             self.current_idx += 1
-            if self.active_survivor_goal is not None and not self.goal_in_flight and not self.paused and not self.ai_hold_active:
+            if (
+                self.active_survivor_goal is not None
+                and not self.goal_in_flight
+                and not self.paused
+                and not self.ai_hold_active
+            ):
                 self._send_survivor_goal(self.active_survivor_goal)
         elif self.paused:
             self._publish_status(
@@ -718,7 +755,7 @@ class RescueMissionRunner(Node):
             self.dwell_until_mono = time.monotonic() + self.retry_delay
             self._publish_status(
                 'RETRYING',
-                f'{reason} — retry {self.retries_used}/{self.max_retries} for {wp["name"]}'
+                f'{reason} — retry {self.retries_used}/{self.max_retries} for {wp["name"]}',
             )
         else:
             self.aborted = True
@@ -761,8 +798,11 @@ class RescueMissionRunner(Node):
     def _tick(self):
         self._report_if_blocked()
 
-        if (self.paused and self.active_goal_handle is not None
-                and time.monotonic() - self.cancel_sent_mono > CANCEL_RESEND_SEC):
+        if (
+            self.paused
+            and self.active_goal_handle is not None
+            and time.monotonic() - self.cancel_sent_mono > CANCEL_RESEND_SEC
+        ):
             self._request_cancel()
 
         if self.completed or self.aborted or not self.auto_start:

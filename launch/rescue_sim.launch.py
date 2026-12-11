@@ -1,4 +1,5 @@
 import os
+
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
@@ -46,11 +47,16 @@ def generate_launch_description():
         executable='create',
         output='screen',
         arguments=[
-            '-name', 'rescueai_rover',
-            '-file', urdf_path,
-            '-x', '0.0',
-            '-y', '0.0',
-            '-z', '0.1',
+            '-name',
+            'rescueai_rover',
+            '-file',
+            urdf_path,
+            '-x',
+            '0.0',
+            '-y',
+            '0.0',
+            '-z',
+            '0.1',
         ],
     )
 
@@ -67,7 +73,8 @@ def generate_launch_description():
             '/scan/points@sensor_msgs/msg/PointCloud2@gz.msgs.PointCloudPacked',
             '/camera/image_raw@sensor_msgs/msg/Image@gz.msgs.Image',
             '/imu/data@sensor_msgs/msg/Imu@gz.msgs.IMU',
-            '/world/earthquake_rescue_zone/model/rescueai_rover/joint_state@sensor_msgs/msg/JointState[gz.msgs.Model',
+            '/world/earthquake_rescue_zone/model/rescueai_rover/'
+            'joint_state@sensor_msgs/msg/JointState[gz.msgs.Model',
             '/keyboard/keypress@std_msgs/msg/Int32@gz.msgs.Int32',
         ],
         remappings=[
@@ -102,14 +109,16 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration('auto_patrol')),
     )
 
-    return LaunchDescription([
-        declare_auto_patrol,
-        declare_teleop,
-        gz_sim,
-        robot_state_publisher,
-        spawn_robot,
-        bridge,
-        keyboard_control_node,
-        safe_stop_node,
-        auto_patrol_node,
-    ])
+    return LaunchDescription(
+        [
+            declare_auto_patrol,
+            declare_teleop,
+            gz_sim,
+            robot_state_publisher,
+            spawn_robot,
+            bridge,
+            keyboard_control_node,
+            safe_stop_node,
+            auto_patrol_node,
+        ]
+    )

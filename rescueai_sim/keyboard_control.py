@@ -1,30 +1,30 @@
 import time
 
+from geometry_msgs.msg import Twist
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import Int32
-from geometry_msgs.msg import Twist
 
 
 class KeyboardControl(Node):
-    FORWARD_KEYS = {73, 105}    # 'I', 'i'
-    BACKWARD_KEYS = {44}        # ','
-    LEFT_KEYS = {74, 106}       # 'J', 'j'
-    RIGHT_KEYS = {76, 108}      # 'L', 'l'
-    STOP_KEYS = {75, 107}       # 'K', 'k'
+    FORWARD_KEYS = {73, 105}  # 'I', 'i'
+    BACKWARD_KEYS = {44}  # ','
+    LEFT_KEYS = {74, 106}  # 'J', 'j'
+    RIGHT_KEYS = {76, 108}  # 'L', 'l'
+    STOP_KEYS = {75, 107}  # 'K', 'k'
 
     def __init__(self):
         super().__init__('keyboard_control')
 
         self.declare_parameter('linear_speed', 0.16)
         self.declare_parameter('angular_speed', 0.45)
-        self.declare_parameter('command_timeout_sec', 0.0)  # 0.0 = latch mode (no timeout); 0.5 = hold-to-move
+        self.declare_parameter(
+            'command_timeout_sec', 0.0
+        )  # 0.0 = latch mode (no timeout); 0.5 = hold-to-move
 
         self.linear_speed = float(self.get_parameter('linear_speed').value)
         self.angular_speed = float(self.get_parameter('angular_speed').value)
-        self.command_timeout_sec = float(
-            self.get_parameter('command_timeout_sec').value
-        )
+        self.command_timeout_sec = float(self.get_parameter('command_timeout_sec').value)
 
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel_raw', 10)
         self.key_sub = self.create_subscription(

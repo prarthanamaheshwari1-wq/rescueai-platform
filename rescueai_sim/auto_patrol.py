@@ -2,12 +2,12 @@ import math
 import signal
 import time
 
+from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from geometry_msgs.msg import Twist
-from nav_msgs.msg import Odometry
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Int32
 
@@ -26,36 +26,40 @@ class AutoPatrolNode(Node):
     """Autonomous patrol with LiDAR avoidance, odometry stall recovery, and GUI key override."""
 
     TELEOP_KEYS = {73, 105, 44, 74, 106, 76, 108, 75, 107}  # I/i, ',', J/j, L/l, K/k
-    RESUME_AUTO_KEYS = {80, 112}                            # 'P', 'p' to resume auto patrol
+    RESUME_AUTO_KEYS = {80, 112}  # 'P', 'p' to resume auto patrol
 
     def __init__(self):
         super().__init__('auto_patrol')
 
         # --- Speeds (increased) -------------------------------------------
         self.declare_parameter('enabled', True)
-        self.declare_parameter('forward_speed', 0.32)        # was 0.18
-        self.declare_parameter('reverse_speed', -0.20)       # was -0.14
-        self.declare_parameter('turn_speed', 0.80)           # was 0.50
-        self.declare_parameter('steer_speed_factor', 0.5)    # fraction of forward_speed used while arcing
+        self.declare_parameter('forward_speed', 0.32)  # was 0.18
+        self.declare_parameter('reverse_speed', -0.20)  # was -0.14
+        self.declare_parameter('turn_speed', 0.80)  # was 0.50
+        self.declare_parameter(
+            'steer_speed_factor', 0.5
+        )  # fraction of forward_speed used while arcing
         # --- Geometry / distances (scaled up for the higher speed) ---------
         self.declare_parameter('front_half_angle_deg', 32.0)
         self.declare_parameter('side_min_angle_deg', 32.0)
         self.declare_parameter('side_max_angle_deg', 95.0)
-        self.declare_parameter('front_clear_distance', 1.10)     # was 0.85
+        self.declare_parameter('front_clear_distance', 1.10)  # was 0.85
         self.declare_parameter('emergency_stop_distance', 0.70)  # was 0.58
-        self.declare_parameter('stuck_distance', 0.45)           # was 0.42
+        self.declare_parameter('stuck_distance', 0.45)  # was 0.42
         # --- Timing --------------------------------------------------------
         self.declare_parameter('stall_timeout_sec', 1.4)
         self.declare_parameter('backup_duration_sec', 1.1)
         self.declare_parameter('turn_commit_sec', 1.4)
-        self.declare_parameter('scan_timeout_sec', 0.6)          # was 1.0 (faster robot, tighter watchdog)
-        self.declare_parameter('control_rate_hz', 20.0)          # was 10.0
+        self.declare_parameter('scan_timeout_sec', 0.6)  # was 1.0 (faster robot, tighter watchdog)
+        self.declare_parameter('control_rate_hz', 20.0)  # was 10.0
 
         self.enabled = bool(self.get_parameter('enabled').value)
         self.forward_speed = float(self.get_parameter('forward_speed').value)
         self.reverse_speed = -abs(float(self.get_parameter('reverse_speed').value))
         self.turn_speed = float(self.get_parameter('turn_speed').value)
-        self.steer_speed_factor = min(1.0, max(0.0, float(self.get_parameter('steer_speed_factor').value)))
+        self.steer_speed_factor = min(
+            1.0, max(0.0, float(self.get_parameter('steer_speed_factor').value))
+        )
         self.front_half_rad = math.radians(float(self.get_parameter('front_half_angle_deg').value))
         self.side_min_rad = math.radians(float(self.get_parameter('side_min_angle_deg').value))
         self.side_max_rad = math.radians(float(self.get_parameter('side_max_angle_deg').value))
@@ -71,16 +75,16 @@ class AutoPatrolNode(Node):
         # Make sure the clear distance is always larger than the emergency distance
         if self.front_clear_dist <= self.emergency_stop_dist:
             self.get_logger().warn(
-                'front_clear_distance <= emergency_stop_distance; adjusting front_clear_distance.')
+                'front_clear_distance <= emergency_stop_distance; adjusting front_clear_distance.'
+            )
             self.front_clear_dist = self.emergency_stop_dist + 0.3
 
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel_raw', 10)
         self.scan_sub = self.create_subscription(
-            LaserScan, '/scan', self.scan_callback, qos_profile_sensor_data)
-        self.odom_sub = self.create_subscription(
-            Odometry, '/odom', self.odom_callback, 10)
-        self.key_sub = self.create_subscription(
-            Int32, '/keyboard/keypress', self.key_callback, 10)
+            LaserScan, '/scan', self.scan_callback, qos_profile_sensor_data
+        )
+        self.odom_sub = self.create_subscription(Odometry, '/odom', self.odom_callback, 10)
+        self.key_sub = self.create_subscription(Int32, '/keyboard/keypress', self.key_callback, 10)
 
         self.latest_front_min = None
         self.latest_left_clear = None
@@ -99,12 +103,13 @@ class AutoPatrolNode(Node):
         self.turn_dir = None
         self.turn_until_mono = 0.0
         self.backup_until_mono = 0.0
-        self.recovery_turn_until_mono = 0.0   # in-place rotation that follows a backup
+        self.recovery_turn_until_mono = 0.0  # in-place rotation that follows a backup
         self.stuck_cycles = 0
 
         self.timer = self.create_timer(1.0 / control_rate_hz, self.control_loop)
         self.get_logger().info(
-            'auto_patrol ready (press K/I/,/J/L in Key Publisher for manual override, P to resume auto patrol)'
+            'auto_patrol ready (press K/I/,/J/L in Key Publisher for manual override, '
+            'P to resume auto patrol)'
         )
 
     # ------------------------------------------------------------------ #
@@ -183,7 +188,9 @@ class AutoPatrolNode(Node):
             if not self.manual_override:
                 self.manual_override = True
                 self._clear_recovery_state()
-                self.get_logger().info('Manual key pressed -> auto_patrol paused (press P to resume auto patrol)')
+                self.get_logger().info(
+                    'Manual key pressed -> auto_patrol paused (press P to resume auto patrol)'
+                )
         elif key in self.RESUME_AUTO_KEYS:
             if self.manual_override:
                 self.manual_override = False
@@ -196,9 +203,7 @@ class AutoPatrolNode(Node):
         self.last_odom_time = time.monotonic()
 
     def scan_callback(self, msg: LaserScan):
-        if (not msg.ranges
-                or not math.isfinite(msg.angle_increment)
-                or msg.angle_increment == 0.0):
+        if not msg.ranges or not math.isfinite(msg.angle_increment) or msg.angle_increment == 0.0:
             return
 
         front_vals, left_vals, right_vals = [], [], []
@@ -349,7 +354,8 @@ class AutoPatrolNode(Node):
             side_name = 'LEFT' if direction > 0 else 'RIGHT'
             self._log_state(
                 f'avoid_turn_{side_name}',
-                f'Obstacle at F={front_d:.2f}m -> rotating {side_name} (L={left_d:.2f}m, R={right_d:.2f}m)',
+                f'Obstacle at F={front_d:.2f}m -> rotating {side_name} '
+                f'(L={left_d:.2f}m, R={right_d:.2f}m)',
                 warn=True,
             )
             return

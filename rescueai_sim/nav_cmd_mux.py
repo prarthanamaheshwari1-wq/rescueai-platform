@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Select manual or Nav2 commands before forwarding to SafeStop."""
 
+from geometry_msgs.msg import Twist
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist
 from std_msgs.msg import Int32
-
 
 MANUAL_OVERRIDE_KEYS = {73, 105, 44, 74, 106, 76, 108, 75, 107}
 RESUME_NAV_KEYS = {80, 112}
@@ -21,9 +20,7 @@ class NavCmdMux(Node):
         self.declare_parameter('cmd_timeout_sec', 0.5)
 
         self.nav2_active = bool(self.get_parameter('nav2_active').value)
-        self.cmd_timeout_sec = float(
-            self.get_parameter('cmd_timeout_sec').value
-        )
+        self.cmd_timeout_sec = float(self.get_parameter('cmd_timeout_sec').value)
 
         self.last_nav_cmd = Twist()
         self.last_nav_time = None
@@ -33,21 +30,16 @@ class NavCmdMux(Node):
 
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel_raw', 10)
 
-        self.nav_sub = self.create_subscription(
-            Twist, '/cmd_vel_nav', self._nav_cmd_cb, 10
-        )
+        self.nav_sub = self.create_subscription(Twist, '/cmd_vel_nav', self._nav_cmd_cb, 10)
         self.manual_sub = self.create_subscription(
             Twist, '/cmd_vel_manual', self._manual_cmd_cb, 10
         )
-        self.key_sub = self.create_subscription(
-            Int32, '/keyboard/keypress', self._key_cb, 10
-        )
+        self.key_sub = self.create_subscription(Int32, '/keyboard/keypress', self._key_cb, 10)
 
         self.timer = self.create_timer(0.05, self._tick)
 
         self.get_logger().info(
-            'nav_cmd_mux started: Nav2 /cmd_vel_nav and manual '
-            '/cmd_vel_manual -> /cmd_vel_raw'
+            'nav_cmd_mux started: Nav2 /cmd_vel_nav and manual /cmd_vel_manual -> /cmd_vel_raw'
         )
 
     def _nav_cmd_cb(self, msg: Twist):

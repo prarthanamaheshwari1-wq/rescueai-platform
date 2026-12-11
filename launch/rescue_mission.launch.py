@@ -11,9 +11,7 @@ def generate_launch_description():
     pkg_share = get_package_share_directory('rescueai_sim')
 
     simulation_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(pkg_share, 'launch', 'rescue_sim.launch.py')
-        ),
+        PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'rescue_sim.launch.py')),
         launch_arguments={
             'teleop': 'true',
             'auto_patrol': 'false',
@@ -21,9 +19,7 @@ def generate_launch_description():
     )
 
     navigation_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(pkg_share, 'launch', 'nav2.launch.py')
-        ),
+        PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'nav2.launch.py')),
         launch_arguments={
             'use_sim_time': 'true',
         }.items(),
@@ -45,9 +41,11 @@ def generate_launch_description():
         parameters=[{'use_sim_time': True}],
     )
 
-    return LaunchDescription([
-        simulation_launch,
-        navigation_launch,
-        ai_decision_node,
-        mission_runner_node,
-    ])
+    return LaunchDescription(
+        [
+            simulation_launch,
+            navigation_launch,
+            ai_decision_node,
+            mission_runner_node,
+        ]
+    )

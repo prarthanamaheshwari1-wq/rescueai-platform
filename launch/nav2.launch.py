@@ -127,19 +127,21 @@ def generate_launch_description():
         parameters=[{'use_sim_time': use_sim_time, 'nav2_active': True}],
     )
 
-    return LaunchDescription([
-        DeclareLaunchArgument('params_file', default_value=default_params),
-        DeclareLaunchArgument('map', default_value=default_map),
-        DeclareLaunchArgument('use_sim_time', default_value='true'),
-        map_server,
-        amcl,
-        planner_server,
-        controller_server,
-        smoother_server,
-        behavior_server,
-        bt_navigator,
-        waypoint_follower,
-        lifecycle_localization,
-        lifecycle_navigation,
-        nav_cmd_mux,
-    ])
+    return LaunchDescription(
+        [
+            DeclareLaunchArgument('params_file', default_value=default_params),
+            DeclareLaunchArgument('map', default_value=default_map),
+            DeclareLaunchArgument('use_sim_time', default_value='true'),
+            map_server,
+            amcl,
+            planner_server,
+            controller_server,
+            smoother_server,
+            behavior_server,
+            bt_navigator,
+            waypoint_follower,
+            lifecycle_localization,
+            lifecycle_navigation,
+            nav_cmd_mux,
+        ]
+    )
