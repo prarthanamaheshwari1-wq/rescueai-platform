@@ -10,7 +10,7 @@ from launch_ros.actions import Node
 def generate_launch_description():
     pkg_share = get_package_share_directory('rescueai_sim')
     default_params = os.path.join(pkg_share, 'config', 'nav2_params.yaml')
-    default_map = os.path.expanduser('~/rescueai_robotics_ws/maps/rescue_warehouse_map.yaml')
+    default_map = os.path.expanduser('~/rescueai_robotics_ws/maps/rescue_world_map.yaml')
 
     params_file = LaunchConfiguration('params_file')
     map_yaml = LaunchConfiguration('map')

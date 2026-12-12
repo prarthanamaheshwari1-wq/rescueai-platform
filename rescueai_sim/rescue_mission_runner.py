@@ -28,8 +28,8 @@ except ImportError:  # older ROS 2 distros
 
 DEFAULT_WAYPOINTS_JSON = json.dumps(
     [
-        {'name': 'WP1_Staging', 'x': 1.2, 'y': 0.0, 'yaw_deg': 0.0},
-        {'name': 'WP2_Sector_North', 'x': -0.38, 'y': 2.20, 'yaw_deg': 90.0},
+        {'name': 'WP1_Staging', 'x': 1.0, 'y': 0.0, 'yaw_deg': 0.0},
+        {'name': 'WP2_Sector_North', 'x': 0.8, 'y': 2.40, 'yaw_deg': 90.0},
         {'name': 'WP3_Return_Base', 'x': 0.0, 'y': 0.0, 'yaw_deg': 0.0},
     ]
 )
