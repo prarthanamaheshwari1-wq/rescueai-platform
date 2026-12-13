@@ -119,14 +119,6 @@ def generate_launch_description():
         ],
     )
 
-    nav_cmd_mux = Node(
-        package='rescueai_sim',
-        executable='nav_cmd_mux',
-        name='nav_cmd_mux',
-        output='screen',
-        parameters=[{'use_sim_time': use_sim_time, 'nav2_active': True}],
-    )
-
     return LaunchDescription(
         [
             DeclareLaunchArgument('params_file', default_value=default_params),
@@ -142,6 +134,5 @@ def generate_launch_description():
             waypoint_follower,
             lifecycle_localization,
             lifecycle_navigation,
-            nav_cmd_mux,
         ]
     )

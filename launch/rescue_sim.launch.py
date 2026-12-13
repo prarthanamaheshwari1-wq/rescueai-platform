@@ -3,7 +3,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -94,6 +94,15 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration('teleop')),
     )
 
+    nav_cmd_mux_node = Node(
+        package='rescueai_sim',
+        executable='nav_cmd_mux',
+        name='nav_cmd_mux',
+        output='screen',
+        parameters=[{'use_sim_time': True, 'nav2_active': True}],
+        condition=UnlessCondition(LaunchConfiguration('auto_patrol')),
+    )
+
     safe_stop_node = Node(
         package='rescueai_sim',
         executable='safe_stop',
@@ -118,6 +127,7 @@ def generate_launch_description():
             spawn_robot,
             bridge,
             keyboard_control_node,
+            nav_cmd_mux_node,
             safe_stop_node,
             auto_patrol_node,
         ]
